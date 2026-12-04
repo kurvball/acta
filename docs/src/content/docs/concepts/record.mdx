@@ -16,7 +16,7 @@ person, and the documents it wrote, as they stood at any moment.
 | Run    | One agent's piece of work, start to end. A run can fork into child runs, which join back.      |
 | Turn   | One speaker's contribution to a run: a person's message, an agent's reply, a system line.      |
 | Step   | One thing an agent did inside a turn: thought, read a file, ran a command. A tool call is one. |
-| Ask    | A moment an agent needs a person: an approval, a question, a permission.                       |
+| Ask    | A moment an agent needs a person: a permission, a question, a plan to approve, input to give.  |
 | Doc    | A document an agent writes, in sections of blocks.                                             |
 
 ## The source
@@ -44,10 +44,25 @@ came from a tool call names the tool and where the call stood: the `slot` `{ res
 call of the turn's first response, which stays true whichever call finished first. A run keeps
 its working folder as `cwd`, scrubbed like every path.
 
+## Asks, todo lists and checkpoints
+
+An ask's `kind` says what the agent waits for: `permission` to run a tool, an answer to a `question` (several
+questions are several asks, and `multiple` lets a person pick more than one choice), a `plan` to approve, or `input`
+an MCP server asked for. A permission keeps the tool, the words the person was shown (`says`, `title`, `why`), a
+blocked `path`, the rules the agent suggested, whether it must be answered explicitly (`confirm`) and whether
+"always allow" was offered (`remember`). A denial by a rule or a classifier asks nobody: its step ends `refused`, with
+the decision's kind as its `reason`.
+
+A run also keeps its agent's todo list as it last stood (`todo.set`), the checkpoints its host made and whether each
+was rewound to (`checkpoint`, `checkpoint.restored`), and each time its context was compacted, with the tokens before
+and after (`context.compacted`). A turn's `streaming` holds the text a stream sent as `partial`, until the whole block
+replaces it.
+
 ## How version 1 grows
 
 The record only grows within version 1: a new optional field, or a new event type. A reader ignores a field or an event
-type it doesn't know, and the reducer reads a step kind it doesn't know as `tool`. A shape that changes is a major
+type it doesn't know, and the reducer reads a step kind it doesn't know as `tool` and an ask kind it doesn't know as `question`, keeping the
+word the record wrote. A shape that changes is a major
 release and a `schema/v2/`. Each schema stands alone, so a tool can keep a copy and validate with it.
 `acta check --strict` lists what the record holds that this version doesn't know.
 

@@ -12,6 +12,8 @@ export const DOC_STATES = ['draft', 'writing', 'ready'] as const;
 export const CHOICE_INTENTS = ['approve', 'decline'] as const;
 export const CALLOUT_TONES = ['note', 'tip', 'important', 'warning', 'caution'] as const;
 export const FILE_CHANGES = ['added', 'changed', 'removed', 'read'] as const;
+export const ASK_KINDS = ['permission', 'question', 'plan', 'input'] as const;
+export const TODO_STATES = ['pending', 'working', 'done'] as const;
 
 export type RunState = (typeof RUN_STATES)[number];
 export type Quorum = (typeof QUORUMS)[number];
@@ -27,6 +29,8 @@ export type DocState = (typeof DOC_STATES)[number];
 export type ChoiceIntent = (typeof CHOICE_INTENTS)[number];
 export type CalloutTone = (typeof CALLOUT_TONES)[number];
 export type FileChange = (typeof FILE_CHANGES)[number];
+export type AskKind = (typeof ASK_KINDS)[number];
+export type TodoState = (typeof TODO_STATES)[number];
 
 export interface Told {
   role: { id: string; version: number; hash: string };
@@ -48,6 +52,30 @@ export interface Run {
   told?: Told;
   cwd?: string;
   reason?: string;
+  todos?: Todo[];
+  checkpoints?: Checkpoint[];
+  compactions?: Compaction[];
+}
+
+export interface Todo {
+  text: string;
+  state: TodoState;
+  doing?: string;
+}
+
+export interface Checkpoint {
+  id: string;
+  turn?: string;
+  files?: string[];
+  at: string;
+  restored?: string;
+}
+
+export interface Compaction {
+  trigger: string;
+  before?: number;
+  after?: number;
+  at: string;
 }
 
 export interface Usage {
@@ -138,6 +166,7 @@ export interface Turn {
   finish?: string;
   reason?: string;
   output?: unknown;
+  streaming?: string;
 }
 
 export interface Choice {
@@ -148,9 +177,12 @@ export interface Choice {
 
 export interface Answer {
   choice?: string;
+  choices?: string[];
   text?: string;
   by: string;
   at: string;
+  input?: unknown;
+  interrupt?: boolean;
 }
 
 export interface Ask {
@@ -167,6 +199,17 @@ export interface Ask {
   state: AskState;
   asked: string;
   answer?: Answer;
+  kind?: AskKind;
+  ownKind?: string;
+  multiple?: boolean;
+  tool?: string;
+  title?: string;
+  why?: string;
+  path?: string;
+  suggestions?: unknown[];
+  confirm?: 'explicit';
+  remember?: boolean;
+  input?: unknown;
 }
 
 export interface FileEntry {

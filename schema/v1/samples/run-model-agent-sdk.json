@@ -1,0 +1,328 @@
+{
+  "runs": [
+    {
+      "id": "s1",
+      "title": "Agent SDK session",
+      "model": "claude-opus-5-5",
+      "cwd": "~/shop",
+      "state": "done",
+      "started": "2026-01-15T12:00:00.000Z",
+      "todos": [
+        {
+          "text": "Read the notes",
+          "state": "working",
+          "doing": "Reading the notes"
+        },
+        {
+          "text": "Remove old logs",
+          "state": "pending",
+          "doing": "Removing old logs"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "cp-1",
+          "at": "2026-01-15T12:00:11.000Z",
+          "files": [
+            "logs/old.log"
+          ],
+          "restored": "2026-01-15T12:00:17.000Z"
+        }
+      ],
+      "ended": "2026-01-15T12:00:16.000Z"
+    },
+    {
+      "id": "s1/call-task",
+      "title": "Check the notes",
+      "parent": "s1",
+      "fork": {
+        "reason": "Check the notes",
+        "step": "call-task",
+        "group": "s1:m5"
+      },
+      "join": {
+        "into": "s1",
+        "quorum": "all"
+      },
+      "cwd": "~/shop",
+      "state": "done",
+      "started": "2026-01-15T12:00:12.000Z",
+      "ended": "2026-01-15T12:00:14.000Z"
+    }
+  ],
+  "turns": [
+    {
+      "id": "s1:1",
+      "run": "s1",
+      "speaker": {
+        "kind": "person",
+        "name": "You"
+      },
+      "text": "Tidy the shop folder",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-01-15T12:00:00.000Z",
+      "ended": "2026-01-15T12:00:00.000Z"
+    },
+    {
+      "id": "s1:u2",
+      "run": "s1",
+      "speaker": {
+        "kind": "agent",
+        "name": "Claude"
+      },
+      "text": "Let me plan.\n\nDone: the old logs stay.",
+      "state": "done",
+      "steps": [
+        {
+          "id": "call-todo",
+          "kind": "note",
+          "label": "Updated the to-do list",
+          "tool": {
+            "name": "TodoWrite",
+            "call": "call-todo"
+          },
+          "slot": {
+            "response": 1,
+            "call": 1
+          },
+          "state": "ok",
+          "started": "2026-01-15T12:00:02.000Z",
+          "ended": "2026-01-15T12:00:03.000Z"
+        },
+        {
+          "id": "call-rm",
+          "kind": "command",
+          "label": "Ran rm -rf logs",
+          "tool": {
+            "name": "Bash",
+            "call": "call-rm"
+          },
+          "slot": {
+            "response": 2,
+            "call": 1
+          },
+          "state": "refused",
+          "started": "2026-01-15T12:00:04.000Z",
+          "ended": "2026-01-15T12:00:06.000Z"
+        },
+        {
+          "id": "call-curl",
+          "kind": "command",
+          "label": "Ran curl example.com",
+          "tool": {
+            "name": "Bash",
+            "call": "call-curl"
+          },
+          "slot": {
+            "response": 3,
+            "call": 1
+          },
+          "state": "refused",
+          "started": "2026-01-15T12:00:07.000Z",
+          "ended": "2026-01-15T12:00:08.000Z",
+          "reason": "rule"
+        },
+        {
+          "id": "call-ask",
+          "kind": "note",
+          "label": "Asked you a question",
+          "tool": {
+            "name": "AskUserQuestion",
+            "call": "call-ask"
+          },
+          "slot": {
+            "response": 4,
+            "call": 1
+          },
+          "state": "ok",
+          "started": "2026-01-15T12:00:09.000Z",
+          "ended": "2026-01-15T12:00:10.000Z"
+        },
+        {
+          "id": "call-task",
+          "kind": "tool",
+          "label": "Asked a sub-agent: Check the notes",
+          "run": "s1/call-task",
+          "tool": {
+            "name": "Task",
+            "call": "call-task"
+          },
+          "slot": {
+            "response": 5,
+            "call": 1
+          },
+          "state": "ok",
+          "started": "2026-01-15T12:00:12.000Z",
+          "ended": "2026-01-15T12:00:14.000Z"
+        }
+      ],
+      "attachments": [],
+      "started": "2026-01-15T12:00:02.000Z",
+      "said": [
+        {
+          "response": 1,
+          "text": "Let me plan."
+        },
+        {
+          "response": 6,
+          "text": "\n\nDone: the old logs stay."
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "input": 10,
+            "output": 5
+          },
+          "response": 6,
+          "id": "m7",
+          "model": "claude-opus-5-5",
+          "provider": "anthropic",
+          "finish": "end_turn"
+        }
+      ],
+      "usage": {
+        "input": 10,
+        "output": 5
+      },
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "ended": "2026-01-15T12:00:16.000Z"
+    },
+    {
+      "id": "s1/call-task:u12",
+      "run": "s1/call-task",
+      "speaker": {
+        "kind": "agent",
+        "name": "Claude"
+      },
+      "text": "Read notes.md",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-01-15T12:00:12.000Z",
+      "ended": "2026-01-15T12:00:12.000Z"
+    },
+    {
+      "id": "s1/call-task:u13",
+      "run": "s1/call-task",
+      "speaker": {
+        "kind": "agent",
+        "name": "Explore"
+      },
+      "text": "The notes are fine.",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-01-15T12:00:13.000Z",
+      "said": [
+        {
+          "response": 1,
+          "text": "The notes are fine."
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "input": 10,
+            "output": 5
+          },
+          "response": 1,
+          "id": "m6",
+          "model": "claude-opus-5-5",
+          "provider": "anthropic",
+          "finish": "end_turn"
+        }
+      ],
+      "usage": {
+        "input": 10,
+        "output": 5
+      },
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "ended": "2026-01-15T12:00:14.000Z"
+    }
+  ],
+  "asks": [
+    {
+      "id": "req-1",
+      "run": "s1",
+      "step": "call-rm",
+      "from": "Claude",
+      "says": "Allow this? Ran rm -rf logs",
+      "choices": [
+        {
+          "id": "allow",
+          "label": "Allow",
+          "intent": "approve"
+        },
+        {
+          "id": "always",
+          "label": "Always allow",
+          "intent": "approve"
+        },
+        {
+          "id": "deny",
+          "label": "Deny",
+          "intent": "decline"
+        }
+      ],
+      "waiting": "blocked",
+      "tool": "Bash",
+      "why": "It removes files",
+      "suggestions": [
+        {
+          "type": "addRules",
+          "rules": [
+            {
+              "toolName": "Bash"
+            }
+          ],
+          "behavior": "allow",
+          "destination": "session"
+        }
+      ],
+      "state": "answered",
+      "asked": "2026-01-15T12:00:05.000Z",
+      "kind": "permission",
+      "answer": {
+        "choice": "deny",
+        "by": "You",
+        "text": "Keep the logs",
+        "at": "2026-01-15T12:00:06.000Z"
+      }
+    },
+    {
+      "id": "call-ask:1",
+      "run": "s1",
+      "step": "call-ask",
+      "from": "Claude",
+      "says": "Which logs go?",
+      "choices": [
+        {
+          "id": "1",
+          "label": "Old"
+        },
+        {
+          "id": "2",
+          "label": "All"
+        }
+      ],
+      "other": true,
+      "waiting": "blocked",
+      "state": "answered",
+      "asked": "2026-01-15T12:00:09.000Z",
+      "kind": "question",
+      "answer": {
+        "choice": "1",
+        "by": "You",
+        "at": "2026-01-15T12:00:10.000Z"
+      }
+    }
+  ],
+  "docs": []
+}

@@ -1,6 +1,7 @@
 import type {
   Answer,
   Ask,
+  Todo,
   Attachment,
   Doc,
   Run,
@@ -29,6 +30,7 @@ export type RunEvent =
       text: string;
       mode: 'append' | 'replace';
       response?: number;
+      partial?: boolean;
     }
   | { type: 'turn.activity'; at: string; turn: string; activity: string | null }
   | {
@@ -66,7 +68,11 @@ export type RunEvent =
       exit?: number;
       files?: StepFile[];
     }
-  | { type: 'ask.opened'; at: string; ask: Omit<Ask, 'state' | 'asked' | 'answer'> }
+  | {
+      type: 'ask.opened';
+      at: string;
+      ask: Omit<Ask, 'state' | 'asked' | 'answer' | 'kind' | 'ownKind'> & { kind?: string };
+    }
   | {
       type: 'ask.closed';
       at: string;
@@ -74,7 +80,11 @@ export type RunEvent =
       state: 'answered' | 'withdrawn';
       answer?: Omit<Answer, 'at'>;
     }
-  | { type: 'doc.set'; at: string; doc: Doc };
+  | { type: 'doc.set'; at: string; doc: Doc }
+  | { type: 'todo.set'; at: string; run: string; turn?: string; items: Todo[] }
+  | { type: 'checkpoint'; at: string; run: string; turn?: string; id: string; files?: string[] }
+  | { type: 'checkpoint.restored'; at: string; run: string; checkpoint: string }
+  | { type: 'context.compacted'; at: string; run: string; trigger: string; before?: number; after?: number };
 
 export type RunEventType = RunEvent['type'];
 
@@ -92,6 +102,10 @@ export const RUN_EVENT_TYPES = [
   'ask.opened',
   'ask.closed',
   'doc.set',
+  'todo.set',
+  'checkpoint',
+  'checkpoint.restored',
+  'context.compacted',
 ] as const satisfies readonly RunEventType[];
 
 export interface Source {

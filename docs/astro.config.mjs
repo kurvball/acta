@@ -10,7 +10,7 @@ const llmsTxt = starlightLlmsTxt({
   description:
     "Acta is the record of an agent's run: one JSON format for what an agent did, and the code that reads it from Claude Code, the Agent SDK and the Messages API, folds it, compares it and scrubs it. It runs nothing itself.",
   details:
-    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model, and `canonical` gives the form two runs of the same work share. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
+    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model, and `canonical` gives the form two runs of the same work share. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/agent-sdk`, `@kurvball/acta/messages`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
   customSets: [
     { label: 'Start', paths: ['index', 'get-started'], description: 'what Acta is and how to install it' },
     {

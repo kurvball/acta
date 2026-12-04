@@ -76,3 +76,28 @@ export function previousOf(path: string, line: Json): Doc | undefined {
   const original = originalOf(line);
   return original === null ? undefined : docFromMarkdown(path, original, fileName(path));
 }
+
+const SECOND = 1000;
+
+export function formatElapsed(ms: number): string {
+  const whole = Math.max(0, Math.floor(ms / SECOND));
+  if (whole < 60) return `${whole}s`;
+  if (whole < 3600) return `${Math.floor(whole / 60)}m ${whole % 60}s`;
+  return `${Math.floor(whole / 3600)}h ${Math.floor((whole % 3600) / 60)}m`;
+}
+
+export function firstModel(lines: unknown[]): string | undefined {
+  for (const line of lines) {
+    const message = record(record(line)?.message);
+    if (record(line)?.type === 'assistant' && text(message?.model)) return text(message?.model);
+  }
+  return undefined;
+}
+
+export function lastTitle(lines: unknown[]): string | undefined {
+  const all = lines.map((line) => record(line));
+  const custom = all.findLast((line) => line?.type === 'custom-title' && text(line.customTitle));
+  if (custom) return text(custom.customTitle);
+  const named = all.findLast((line) => line?.type === 'ai-title' && text(line.aiTitle));
+  return named ? text(named.aiTitle) : undefined;
+}

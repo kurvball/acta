@@ -1,0 +1,226 @@
+{
+  "docs": [],
+  "runs": [
+    {
+      "asks": [
+        {
+          "answer": {
+            "by": "You",
+            "choice": "deny",
+            "text": "Keep the logs"
+          },
+          "choices": [
+            {
+              "id": "allow",
+              "intent": "approve",
+              "label": "Allow"
+            },
+            {
+              "id": "always",
+              "intent": "approve",
+              "label": "Always allow"
+            },
+            {
+              "id": "deny",
+              "intent": "decline",
+              "label": "Deny"
+            }
+          ],
+          "from": "Claude",
+          "id": "r1/t2/s2.1/a1",
+          "kind": "permission",
+          "says": "Allow this? Ran rm -rf logs",
+          "state": "answered",
+          "step": "r1/t2/s2.1",
+          "suggestions": [
+            {
+              "behavior": "allow",
+              "destination": "session",
+              "rules": [
+                {
+                  "toolName": "Bash"
+                }
+              ],
+              "type": "addRules"
+            }
+          ],
+          "tool": "Bash",
+          "waiting": "blocked",
+          "why": "It removes files"
+        },
+        {
+          "answer": {
+            "by": "You",
+            "choice": "1"
+          },
+          "choices": [
+            {
+              "id": "1",
+              "label": "Old"
+            },
+            {
+              "id": "2",
+              "label": "All"
+            }
+          ],
+          "from": "Claude",
+          "id": "r1/t2/s4.1/a1",
+          "kind": "question",
+          "other": true,
+          "says": "Which logs go?",
+          "state": "answered",
+          "step": "r1/t2/s4.1",
+          "waiting": "blocked"
+        }
+      ],
+      "checkpoints": [
+        {
+          "files": [
+            "logs/old.log"
+          ],
+          "id": "r1/c1",
+          "restored": true
+        }
+      ],
+      "docs": [],
+      "id": "r1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "todos": [
+        {
+          "state": "working",
+          "text": "Read the notes"
+        },
+        {
+          "state": "pending",
+          "text": "Remove old logs"
+        }
+      ],
+      "turns": [
+        {
+          "id": "r1/t1",
+          "speaker": {
+            "kind": "person",
+            "name": "You"
+          },
+          "state": "done",
+          "steps": [],
+          "text": "Tidy the shop folder"
+        },
+        {
+          "finish": "end_turn",
+          "id": "r1/t2",
+          "model": "claude-opus-5-5",
+          "said": [
+            {
+              "response": 1,
+              "text": "Let me plan."
+            },
+            {
+              "response": 6,
+              "text": "Done: the old logs stay."
+            }
+          ],
+          "speaker": {
+            "kind": "agent",
+            "name": "Claude"
+          },
+          "state": "done",
+          "steps": [
+            {
+              "id": "r1/t2/s1.1",
+              "kind": "note",
+              "state": "ok",
+              "tool": {
+                "name": "TodoWrite"
+              }
+            },
+            {
+              "id": "r1/t2/s2.1",
+              "kind": "command",
+              "state": "refused",
+              "tool": {
+                "name": "Bash"
+              }
+            },
+            {
+              "id": "r1/t2/s3.1",
+              "kind": "command",
+              "reason": "rule",
+              "state": "refused",
+              "tool": {
+                "name": "Bash"
+              }
+            },
+            {
+              "id": "r1/t2/s4.1",
+              "kind": "note",
+              "state": "ok",
+              "tool": {
+                "name": "AskUserQuestion"
+              }
+            },
+            {
+              "id": "r1/t2/s5.1",
+              "kind": "tool",
+              "run": "r1/t2/s5.1/r1",
+              "state": "ok",
+              "tool": {
+                "name": "Task"
+              }
+            }
+          ],
+          "text": "Let me plan.\n\nDone: the old logs stay."
+        }
+      ]
+    },
+    {
+      "asks": [],
+      "docs": [],
+      "fork": {
+        "group": "r1/t2/s5",
+        "reason": "Check the notes",
+        "step": "r1/t2/s5.1"
+      },
+      "id": "r1/t2/s5.1/r1",
+      "join": {
+        "into": "r1",
+        "quorum": "all"
+      },
+      "parent": "r1",
+      "state": "done",
+      "title": "Check the notes",
+      "turns": [
+        {
+          "id": "r1/t2/s5.1/r1/t1",
+          "speaker": {
+            "kind": "agent",
+            "name": "Claude"
+          },
+          "state": "done",
+          "steps": [],
+          "text": "Read notes.md"
+        },
+        {
+          "finish": "end_turn",
+          "id": "r1/t2/s5.1/r1/t2",
+          "model": "claude-opus-5-5",
+          "said": [
+            {
+              "response": 1,
+              "text": "The notes are fine."
+            }
+          ],
+          "speaker": {
+            "kind": "agent",
+            "name": "Explore"
+          },
+          "state": "done",
+          "steps": [],
+          "text": "The notes are fine."
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

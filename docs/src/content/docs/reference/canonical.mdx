@@ -33,7 +33,15 @@ Fold the events in order into the run model, as `replay` does:
 - `ask.opened` for an ask that is closed opens it again, without its answer; for an open ask it changes nothing;
 - `ask.closed` sets the ask's `state`, and its answer when the event carries one;
 - `run.state` sets the run's `state`, and its `reason` only when the state is `failed` or `stopped`;
-- `doc.set` replaces the whole document.
+- `doc.set` replaces the whole document;
+- `todo.set` replaces the run's todo list;
+- `checkpoint` adds a checkpoint to the run, unless one with its id is there; `checkpoint.restored` marks it rewound
+  to;
+- `context.compacted` adds a compaction to the run;
+- `turn.text` with `partial: true` appends to, or replaces, the turn's `streaming` text and nothing else; the next
+  `turn.text` without it, or the turn's end, clears `streaming`;
+- `ask.opened` keeps the ask's `kind` as the record wrote it, and the run model reads a kind it doesn't know as
+  `question`.
 
 ## 2. Name everything by structure
 
@@ -62,7 +70,9 @@ decides only between things with the same content, and in the few places below t
    The key is written as in [rule 6](#6-write-it), on one line, and keys compare by UTF-16 code unit, never by
    locale. Runs with equal keys keep the order they started in.
 
-8. **Every field that names an id** takes the new id: `parent`, `fork.step`, `join.into`, a step's `run`, `ask.step`,
+8. **Checkpoints** of a run are `<run>/c1`, `<run>/c2`… in the order they were made: a run's checkpoints follow one
+   another.
+9. **Every field that names an id** takes the new id: `parent`, `fork.step`, `join.into`, a step's `run`, `ask.step`,
    a quote block's `run`. A field that names an id the form didn't name is left out, and so are a root run's `parent`
    and a `join` whose `into` it didn't name. `fork.group` becomes the starting step's id without its `.<call>`, so
    runs started together share it.
@@ -73,16 +83,19 @@ decides only between things with the same content, and in the few places below t
 speaker (`kind`, `name`), trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output`
 and attachment names; a step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's
 `name` and `input`, `state`, `reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices` (`id`,
-`label`, `intent`), `other`, `risk`, `command`, `waiting`, `state` and its answer's `choice`, `text` and `by`; a
+`label`, `intent`), `other`, `risk`, `command`, `waiting`, `state`, `kind` (as the record wrote it), `multiple`, `tool`, `title`, `why`, `path`, `suggestions`, `confirm`,
+`remember` and `input`, and its answer's `choice`, `choices`, `text`, `by`, `input` and `interrupt`; a run's todo list
+as it last stood (each item's `text` and `state`); a run's checkpoints (`turn`, `files`, and `restored: true` when it
+was rewound to); a
 document's `title`, `kind`, `state` and sections (`heading`, `state`, `before`, `blocks` whole).
 
 **Set aside:** every time; every usage count and call; response and call ids; the source; the record's title and a
 root run's, since they name the session rather than the work; step labels; `think` steps altogether; a run's
-`activity` and `cwd`; section ids.
+`activity`, `cwd` and compactions; a turn's `streaming` text; a todo's `doing`; section ids.
 
 **Lists and empty fields:** `runs`, `docs`, a run's `turns`, `asks` and `docs`, a turn's `steps` and `text`, an ask's
-`choices`, a document's `sections` and a section's `blocks` are always written, empty when there is nothing. `said` and
-`attachments` are written only when they hold something. Any other field left out of the record is left out of the
+`choices`, a document's `sections` and a section's `blocks` are always written, empty when there is nothing. `said`,
+`attachments`, `todos` and `checkpoints` are written only when they hold something. Any other field left out of the record is left out of the
 form.
 
 ## 4. Order

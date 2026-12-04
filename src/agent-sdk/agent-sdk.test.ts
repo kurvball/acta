@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { validRecord, errorsOf } from '../../test/schema.ts';
+import { replay } from '../record/reduce.ts';
+import { agentSdkReader } from './agent-sdk.ts';
+import { at, call, session, init, said, recorded, tidy } from '../../test/records/agent-sdk.ts';
+
+describe('the Agent SDK stream reader', () => {
+  it('writes a valid record that names the stream as its source', () => {
+    expect(validRecord(tidy), errorsOf(validRecord)).toBe(true);
+    expect(tidy.source).toEqual({ kind: 'agent-sdk', version: '2.1.0', session: 's1' });
+  });
+
+  it('takes the prompt from the host, and the run’s folder and model from the stream', () => {
+    const model = replay(tidy);
+    expect(model.runs[0]).toMatchObject({ id: 's1', cwd: '~/shop', model: 'claude-opus-5-5', state: 'done' });
+    expect(model.turns[0]).toMatchObject({
+      speaker: { kind: 'person', name: 'You' },
+      text: 'Tidy the shop folder',
+    });
+  });
+
+  it('opens the host’s permission ask, and refuses the step a person denied and the one a rule denied', () => {
+    const model = replay(tidy);
+    const asks = model.asks.filter((ask) => ask.kind === 'permission');
+    expect(asks).toHaveLength(1);
+    expect(asks[0]).toMatchObject({
+      id: 'req-1',
+      step: 'call-rm',
+      tool: 'Bash',
+      why: 'It removes files',
+      state: 'answered',
+      answer: { choice: 'deny', text: 'Keep the logs' },
+    });
+    expect(asks[0]?.suggestions).toHaveLength(1);
+    const steps = model.turns[1]!.steps;
+    expect(steps.find((step) => step.id === 'call-rm')).toMatchObject({ state: 'refused' });
+    expect(steps.find((step) => step.id === 'call-curl')).toMatchObject({ state: 'refused', reason: 'rule' });
+  });
+
+  it('records the question with its answer, the todo list, and the checkpoint with its rewind', () => {
+    const model = replay(tidy);
+    expect(model.asks.find((ask) => ask.kind === 'question')).toMatchObject({
+      says: 'Which logs go?',
+      state: 'answered',
+      answer: { choice: '1' },
+    });
+    expect(model.runs[0]?.todos).toEqual([
+      { text: 'Read the notes', state: 'working', doing: 'Reading the notes' },
+      { text: 'Remove old logs', state: 'pending', doing: 'Removing old logs' },
+    ]);
+    expect(model.runs[0]?.checkpoints).toEqual([
+      { id: 'cp-1', files: ['logs/old.log'], at: at(11), restored: at(17) },
+    ]);
+  });
+
+  it('reads a sub-agent’s messages into the run its call started', () => {
+    const model = replay(tidy);
+    expect(model.runs[1]).toMatchObject({
+      id: 's1/call-task',
+      title: 'Check the notes',
+      parent: 's1',
+      state: 'done',
+    });
+    const own = model.turns.filter((turn) => turn.run === 's1/call-task');
+    expect(own.map((turn) => [turn.speaker.kind, turn.text])).toEqual([
+      ['agent', 'Read notes.md'],
+      ['agent', 'The notes are fine.'],
+    ]);
+  });
+
+  it('stops the turn and the run an interrupt stopped', () => {
+    const record = recorded((reader) => [
+      reader.prompt('Count to a million', [], at(0)),
+      reader.read(init, at(1)),
+      reader.read(said('m1', [{ type: 'text', text: 'One, two' }]), at(2)),
+      reader.interrupted(at(3)),
+      reader.read({ ...session, type: 'result', subtype: 'error_during_execution', is_error: true }, at(4)),
+    ]);
+    const model = replay(record);
+    expect(model.turns[1]).toMatchObject({ state: 'stopped', reason: 'interrupted' });
+    expect(model.runs[0]).toMatchObject({ state: 'stopped', reason: 'interrupted' });
+  });
+
+  it('asks for input when a server asks, and records compaction', () => {
+    const record = recorded((reader) => [
+      reader.read(init, at(1)),
+      reader.asked({ kind: 'input', id: 'el-1', message: 'Which region?', serverName: 'deploy' }, at(2)),
+      reader.answered('el-1', { action: 'accept', content: { region: 'eu' } }, at(3)),
+      reader.read(
+        {
+          ...session,
+          type: 'system',
+          subtype: 'compact_boundary',
+          compact_metadata: { trigger: 'auto', pre_tokens: 180000, post_tokens: 20000 },
+        },
+        at(4),
+      ),
+    ]);
+    const model = replay(record);
+    expect(model.asks[0]).toMatchObject({
+      kind: 'input',
+      from: 'deploy',
+      says: 'Which region?',
+      answer: { choice: 'accept' },
+    });
+    expect(model.asks[0]?.answer?.input).toBeUndefined();
+    expect(model.runs[0]?.compactions).toEqual([
+      { trigger: 'auto', before: 180000, after: 20000, at: at(4) },
+    ]);
+  });
+
+  it('streams partial text only on request, and the whole block replaces it', () => {
+    const reader = agentSdkReader({ partial: true });
+    const delta = (text: string) => ({
+      ...session,
+      type: 'stream_event',
+      parent_tool_use_id: null,
+      event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
+    });
+    const events = [
+      reader.read(init, at(1)),
+      reader.read(
+        {
+          ...session,
+          type: 'stream_event',
+          parent_tool_use_id: null,
+          event: { type: 'message_start', message: { id: 'm1' } },
+        },
+        at(2),
+      ),
+      reader.read(delta('Hel'), at(2)),
+      reader.read(delta('lo'), at(3)),
+    ].flat();
+    expect(replay(events).turns[0]).toMatchObject({ text: '', streaming: 'Hello' });
+    events.push(...reader.read(said('m1', [{ type: 'text', text: 'Hello' }]), at(4)));
+    const turn = replay(events).turns[0]!;
+    expect(turn.text).toBe('Hello');
+    expect(turn.streaming).toBeUndefined();
+    const quiet = agentSdkReader();
+    expect(
+      [quiet.read(init, at(1)), quiet.read(delta('Hel'), at(2))]
+        .flat()
+        .some((event) => event.type === 'turn.text'),
+    ).toBe(false);
+  });
+
+  it('waits for the step before opening an ask asked early, and records "always allow"', () => {
+    const record = recorded((reader) => [
+      reader.read(init, at(1)),
+      reader.read(
+        said('m1', [call('call-task', 'Task', { description: 'Look', prompt: 'Look around' })]),
+        at(2),
+      ),
+      reader.asked(
+        {
+          id: 'req-2',
+          tool: 'Bash',
+          toolUseID: 'call-ls',
+          agentID: 'agent-1',
+          input: { command: 'ls' },
+          suggestions: [{ type: 'addRules', rules: [{ toolName: 'Bash' }] }],
+        },
+        at(3),
+      ),
+      reader.read(
+        { ...said('m2', [call('call-ls', 'Bash', { command: 'ls' })]), parent_tool_use_id: 'call-task' },
+        at(4),
+      ),
+      reader.answered('req-2', { behavior: 'allow', updatedPermissions: [{ type: 'addRules' }] }, at(5)),
+    ]);
+    const ask = replay(record).asks[0];
+    expect(ask).toMatchObject({
+      run: 's1/call-task',
+      step: 'call-ls',
+      asked: at(3),
+      answer: { choice: 'always' },
+    });
+    expect(ask?.choices.map((choice) => choice.id)).toEqual(['allow', 'always', 'deny']);
+  });
+
+  it('starts the run at a held prompt’s time, ignores what streams after an interrupt, and shows a URL it asked to open', () => {
+    const record = recorded((reader) => [
+      reader.prompt('Go', [], at(0)),
+      reader.read(init, at(2)),
+      reader.read(said('m1', [{ type: 'text', text: 'Going' }]), at(3)),
+      reader.interrupted(at(4)),
+      reader.read(said('m2', [{ type: 'text', text: 'still going' }]), at(5)),
+      reader.read({ ...session, type: 'result', subtype: 'error_during_execution', is_error: true }, at(6)),
+      reader.asked(
+        { kind: 'input', id: 'el-2', message: 'Sign in', mode: 'url', url: 'https://example.com/login' },
+        at(7),
+      ),
+    ]);
+    const model = replay(record);
+    expect(model.runs[0]?.started).toBe(at(0));
+    expect(model.turns[0]).toMatchObject({ started: at(0), text: 'Go' });
+    expect(model.turns.map((turn) => turn.text)).toEqual(['Go', 'Going']);
+    expect(model.asks[0]?.says).toBe('Sign in\nhttps://example.com/login');
+  });
+});

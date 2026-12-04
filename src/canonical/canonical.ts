@@ -144,7 +144,26 @@ function canonAsk(ask: Ask, id: string, run: string, context: Context): Json {
       command: ask.command,
       waiting: ask.waiting,
       state: ask.state,
-      answer: ask.answer && compact({ choice: ask.answer.choice, text: ask.answer.text, by: ask.answer.by }),
+      kind: ask.ownKind ?? ask.kind,
+      multiple: ask.multiple,
+      tool: ask.tool,
+      title: ask.title,
+      why: ask.why,
+      path: ask.path,
+      suggestions: ask.suggestions as Json[] | undefined,
+      confirm: ask.confirm,
+      remember: ask.remember,
+      input: ask.input as Json | undefined,
+      answer:
+        ask.answer &&
+        compact({
+          choice: ask.answer.choice,
+          choices: ask.answer.choices,
+          text: ask.answer.text,
+          by: ask.answer.by,
+          input: ask.answer.input as Json | undefined,
+          interrupt: ask.answer.interrupt,
+        }),
     }),
     run,
     context,
@@ -332,6 +351,17 @@ export function canonical(record: Readable | RunEvent[]): Canonical {
             turns,
             asks: askIds,
             docs,
+            todos: run.todos?.length
+              ? run.todos.map((todo) => ({ text: todo.text, state: todo.state }))
+              : undefined,
+            checkpoints: (run.checkpoints?.length ? run.checkpoints : undefined)?.map((checkpoint, place) =>
+              compact({
+                id: `${id}/c${place + 1}`,
+                turn: checkpoint.turn && context.ids.get(checkpoint.turn),
+                files: checkpoint.files,
+                restored: checkpoint.restored === undefined ? undefined : true,
+              }),
+            ),
           }),
           run.id,
           context,

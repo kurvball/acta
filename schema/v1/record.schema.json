@@ -37,6 +37,29 @@
         "stopped"
       ]
     },
+    "Todo": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "working",
+            "done"
+          ]
+        },
+        "doing": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "state"
+      ]
+    },
     "Speaker": {
       "type": "object",
       "properties": {
@@ -803,6 +826,9 @@
               "response": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "partial": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -1113,7 +1139,40 @@
                       "going-ahead",
                       "your-call"
                     ]
-                  }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                  },
+                  "multiple": {
+                    "type": "boolean"
+                  },
+                  "tool": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "suggestions": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "enum": [
+                      "explicit"
+                    ]
+                  },
+                  "remember": {
+                    "type": "boolean"
+                  },
+                  "input": {}
                 },
                 "required": [
                   "id",
@@ -1166,11 +1225,22 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "text": {
                     "type": "string"
                   },
                   "by": {
                     "type": "string"
+                  },
+                  "input": {},
+                  "interrupt": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1208,6 +1278,162 @@
             },
             "required": [
               "doc"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "todo.set"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "turn": {
+                "type": "string",
+                "minLength": 1
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Todo"
+                }
+              }
+            },
+            "required": [
+              "run",
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "checkpoint"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "turn": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "run",
+              "id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "checkpoint.restored"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "checkpoint": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "run",
+              "checkpoint"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "context.compacted"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "trigger": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "before": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "after": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "run",
+              "trigger"
             ]
           }
         }

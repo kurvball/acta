@@ -176,4 +176,43 @@ describe('what the transcript reader records of each call', () => {
       '~/shop-tree',
     ]);
   });
+
+  it('records a todo list, a multiple-choice answer and a compaction from a transcript', () => {
+    const record = fromClaudeCode([
+      person(1, 'Plan it'),
+      assistant(2, 'm1', {
+        type: 'tool_use',
+        id: 'call-todo',
+        name: 'TodoWrite',
+        input: { todos: [{ content: 'Read', status: 'completed', activeForm: 'Reading' }] },
+      }),
+      result(3, 'call-todo', 'Todos updated'),
+      assistant(4, 'm2', {
+        type: 'tool_use',
+        id: 'call-ask',
+        name: 'AskUserQuestion',
+        input: {
+          questions: [
+            { question: 'Which?', options: [{ label: 'A, then B' }, { label: 'B' }], multiSelect: true },
+          ],
+        },
+      }),
+      { ...result(5, 'call-ask', 'Answered'), toolUseResult: { answers: { 'Which?': 'A, then B, B' } } },
+      {
+        ...base,
+        type: 'system',
+        subtype: 'compact_boundary',
+        timestamp: at(6),
+        compactMetadata: { trigger: 'manual', preTokens: 900 },
+      },
+    ]);
+    const model = replay(record);
+    expect(model.runs[0]?.todos).toEqual([{ text: 'Read', state: 'done', doing: 'Reading' }]);
+    expect(model.asks[0]).toMatchObject({
+      kind: 'question',
+      multiple: true,
+      answer: { choices: ['1', '2'] },
+    });
+    expect(model.runs[0]?.compactions).toEqual([{ trigger: 'manual', before: 900, at: at(6) }]);
+  });
 });

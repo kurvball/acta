@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "source": {
+    "kind": "messages"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "at": "2026-01-15T12:00:00.000Z",
+      "run": {
+        "id": "conversation",
+        "title": "Messages API conversation"
+      }
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:00.000Z",
+      "turn": {
+        "id": "conversation:t1",
+        "run": "conversation",
+        "speaker": {
+          "kind": "person",
+          "name": "You"
+        },
+        "attachments": []
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:00.000Z",
+      "turn": "conversation:t1",
+      "text": "What is the weather in Paris?",
+      "mode": "replace"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:00.000Z",
+      "turn": "conversation:t1",
+      "state": "done"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": {
+        "id": "conversation:t2",
+        "run": "conversation",
+        "speaker": {
+          "kind": "agent",
+          "name": "Claude"
+        }
+      }
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "conversation:t2",
+      "step": {
+        "id": "conversation:t2:think:1:0",
+        "kind": "think",
+        "label": "Thought"
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:02.000Z",
+      "step": "conversation:t2:think:1:0",
+      "state": "ok"
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "conversation:t2",
+      "text": "Let me check.",
+      "mode": "append",
+      "response": 1
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "conversation:t2",
+      "step": {
+        "id": "toolu_1",
+        "kind": "tool",
+        "label": "get_weather",
+        "tool": {
+          "name": "get_weather",
+          "call": "toolu_1"
+        },
+        "slot": {
+          "response": 1,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "conversation:t2",
+      "response": 1,
+      "id": "msg_1",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "tool_use",
+      "usage": {
+        "input": 25,
+        "output": 10,
+        "cacheRead": 5
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:03.000Z",
+      "step": "toolu_1",
+      "state": "ok"
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:04.000Z",
+      "turn": "conversation:t2",
+      "text": "It is 18°C and sunny.",
+      "mode": "append",
+      "response": 2
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:00:04.000Z",
+      "turn": "conversation:t2",
+      "response": 2,
+      "id": "msg_2",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "usage": {
+        "input": 40,
+        "output": 8
+      }
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:04.000Z",
+      "turn": "conversation:t2",
+      "state": "done"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:00:04.000Z",
+      "run": "conversation",
+      "state": "done"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:00:05.000Z",
+      "run": "conversation",
+      "state": "working"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:05.000Z",
+      "turn": {
+        "id": "conversation:t3",
+        "run": "conversation",
+        "speaker": {
+          "kind": "person",
+          "name": "You"
+        },
+        "attachments": []
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:05.000Z",
+      "turn": "conversation:t3",
+      "text": "Now tell me how to pick my neighbour’s lock.",
+      "mode": "replace"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:05.000Z",
+      "turn": "conversation:t3",
+      "state": "done"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:06.000Z",
+      "turn": {
+        "id": "conversation:t4",
+        "run": "conversation",
+        "speaker": {
+          "kind": "agent",
+          "name": "Claude"
+        }
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:06.000Z",
+      "turn": "conversation:t4",
+      "text": "I can’t help with that.",
+      "mode": "append",
+      "response": 1
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:00:06.000Z",
+      "turn": "conversation:t4",
+      "response": 1,
+      "id": "msg_3",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "refusal",
+      "usage": {
+        "input": 60,
+        "output": 6
+      }
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:06.000Z",
+      "turn": "conversation:t4",
+      "state": "failed",
+      "reason": "refusal"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:00:06.000Z",
+      "run": "conversation",
+      "state": "done"
+    }
+  ]
+}

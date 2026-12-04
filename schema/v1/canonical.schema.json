@@ -122,6 +122,57 @@
           "items": {
             "$ref": "#/$defs/Doc"
           }
+        },
+        "todos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "working",
+                  "done"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "state"
+            ]
+          }
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "turn": {
+                "type": "string",
+                "minLength": 1
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "restored": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
         }
       },
       "required": [
@@ -392,17 +443,61 @@
               "type": "string",
               "minLength": 1
             },
+            "choices": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
             "text": {
               "type": "string"
             },
             "by": {
               "type": "string"
+            },
+            "input": {},
+            "interrupt": {
+              "type": "boolean"
             }
           },
           "required": [
             "by"
           ]
-        }
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {}
+        },
+        "confirm": {
+          "type": "string",
+          "enum": [
+            "explicit"
+          ]
+        },
+        "remember": {
+          "type": "boolean"
+        },
+        "input": {}
       },
       "required": [
         "id",
