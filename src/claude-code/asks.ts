@@ -100,14 +100,22 @@ export function openAsks(asking: Asking, open: Pending, step: string, turn: stri
     });
 }
 
+function pickedIn(said: string, choices: { id: string; label: string }[]): string[] | null {
+  const longest = [...choices].sort((a, b) => b.label.length - a.label.length);
+  for (const option of longest) {
+    if (said === option.label) return [option.id];
+    if (!said.startsWith(`${option.label}, `)) continue;
+    const rest = pickedIn(said.slice(option.label.length + 2), choices);
+    if (rest) return [option.id, ...rest];
+  }
+  return null;
+}
+
 function answerOf(said: string, choices: { id: string; label: string }[], multiple: boolean, by: string) {
   const one = choices.find((option) => option.label === said);
   if (one) return { choice: one.id, by };
-  if (multiple) {
-    const picked = said.split(', ').map((label) => choices.find((option) => option.label === label));
-    if (picked.length > 0 && picked.every(Boolean))
-      return { choices: picked.map((option) => option!.id), by };
-  }
+  const picked = multiple ? pickedIn(said, choices) : null;
+  if (picked && picked.length > 0) return { choices: picked, by };
   return { text: said, by };
 }
 

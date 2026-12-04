@@ -192,10 +192,12 @@ describe('what the transcript reader records of each call', () => {
         id: 'call-ask',
         name: 'AskUserQuestion',
         input: {
-          questions: [{ question: 'Which?', options: [{ label: 'A' }, { label: 'B' }], multiSelect: true }],
+          questions: [
+            { question: 'Which?', options: [{ label: 'A, then B' }, { label: 'B' }], multiSelect: true },
+          ],
         },
       }),
-      { ...result(5, 'call-ask', 'Answered'), toolUseResult: { answers: { 'Which?': 'A, B' } } },
+      { ...result(5, 'call-ask', 'Answered'), toolUseResult: { answers: { 'Which?': 'A, then B, B' } } },
       {
         ...base,
         type: 'system',

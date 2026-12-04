@@ -9,6 +9,7 @@ export interface PermissionRequest {
   id: string;
   tool: string;
   toolUseID: string;
+  agentID?: string;
   input?: Record<string, unknown>;
   title?: string;
   decisionReason?: string;
@@ -24,6 +25,8 @@ export interface InputRequest {
   message: string;
   serverName?: string;
   title?: string;
+  mode?: 'form' | 'url';
+  url?: string;
 }
 
 export interface PermissionAnswer {
@@ -31,6 +34,7 @@ export interface PermissionAnswer {
   message?: string;
   interrupt?: boolean;
   updatedInput?: Record<string, unknown>;
+  updatedPermissions?: unknown[];
 }
 
 export interface InputAnswer {
@@ -64,6 +68,7 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     { id: 'allow', label: 'Allow', intent: 'approve' as const },
     { id: 'deny', label: 'Deny', intent: 'decline' as const },
   ];
+  const remember = { id: 'always', label: 'Always allow', intent: 'approve' as const };
   const fill = [
     { id: 'accept', label: 'Accept', intent: 'approve' as const },
     { id: 'decline', label: 'Decline', intent: 'decline' as const },
@@ -80,7 +85,8 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
           id: request.id,
           run: root,
           from: request.serverName ?? inside.speaker(root),
-          says: request.message,
+          says:
+            request.mode === 'url' && request.url ? `${request.message}\n${request.url}` : request.message,
           choices: fill,
           waiting: 'blocked',
           kind: 'input',
@@ -91,20 +97,26 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     }
     if (ASKED_BY_THEIR_CALL.has(request.tool)) return;
     const step = request.toolUseID;
-    const run = inside.owner(step) ?? inside.root();
-    const input = request.input ?? {};
     inside.heard.add(step);
     steps.set(request.id, step);
+    inside.whenStep(step, () => permission(request));
+  };
+
+  const permission = (request: PermissionRequest) => {
+    const step = request.toolUseID;
+    const run = inside.owner(step) ?? inside.root();
+    const input = request.input ?? {};
+    const always = request.suppressAlwaysAllowRule !== true && (request.suggestions ?? []).length > 0;
     inside.emit({
       type: 'ask.opened',
-      at,
+      at: inside.at(),
       ask: {
         id: request.id,
         run,
         step,
         from: inside.speaker(run),
         says: request.title ?? `Allow this? ${stepLabelOf(request.tool, input)}`,
-        choices: decide,
+        choices: always ? [decide[0]!, remember, decide[1]!] : decide,
         waiting: 'blocked',
         kind: 'permission',
         tool: request.tool,
@@ -139,14 +151,16 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     }
     const allowed = given.behavior === 'allow';
     const step = steps.get(id);
+    if (step) inside.flush(step);
     if (!allowed && step) inside.refusals.set(step, '');
+    const kept = allowed && (given.updatedPermissions ?? []).length > 0;
     inside.emit({
       type: 'ask.closed',
       at,
       ask: id,
       state: 'answered',
       answer: {
-        choice: given.behavior,
+        choice: kept ? 'always' : given.behavior,
         by,
         ...(!allowed && given.message && { text: given.message }),
         ...(given.interrupt && { interrupt: true }),

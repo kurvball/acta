@@ -164,4 +164,126 @@ describe('the Messages API reader', () => {
       state: 'done',
     });
   });
+
+  it('reads a retried request once, the message after a prefill, and an edited message as new', () => {
+    const reader = messagesReader({ scrub: false });
+    const reply = (id: string) => ({
+      id,
+      role: 'assistant',
+      content: [{ type: 'text', text: id }],
+      stop_reason: 'end_turn',
+      usage: {},
+    });
+    const u1 = { role: 'user', content: 'One' };
+    const events = [
+      ...reader.request({ messages: [u1] }, at(1)),
+      ...reader.request({ messages: [u1] }, at(2)),
+      ...reader.response(reply('a1'), at(3)),
+      ...reader.request({ messages: [u1, { role: 'assistant', content: 'The answer is' }] }, at(4)),
+      ...reader.response(reply('a2'), at(5)),
+      ...reader.request(
+        {
+          messages: [
+            u1,
+            { role: 'assistant', content: 'The answer is a2' },
+            { role: 'user', content: 'Two' },
+          ],
+        },
+        at(6),
+      ),
+      ...reader.response(reply('a3'), at(7)),
+      ...reader.request(
+        { messages: [u1, { role: 'assistant', content: 'a2' }, { role: 'user', content: 'Two, edited' }] },
+        at(8),
+      ),
+    ];
+    const people = replay(events).turns.filter((turn) => turn.speaker.kind === 'person');
+    expect(people.map((turn) => turn.text)).toEqual(['One', 'Two', 'Two, edited']);
+  });
+
+  it('keeps the agent’s turn open for text beside a tool result, and records an MCP call', () => {
+    const reader = messagesReader({ scrub: false });
+    const events = [
+      ...reader.request({ messages: [ask] }, at(1)),
+      ...reader.response(
+        {
+          id: 'm1',
+          role: 'assistant',
+          content: [
+            {
+              type: 'mcp_tool_use',
+              id: 'mcp_1',
+              name: 'lookup',
+              server_name: 'weather',
+              input: { city: 'Paris' },
+            },
+            { type: 'mcp_tool_result', tool_use_id: 'mcp_1', content: [{ type: 'text', text: '18°C' }] },
+            { type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { city: 'Paris' } },
+          ],
+          stop_reason: 'tool_use',
+          usage: {},
+        },
+        at(2),
+      ),
+      ...reader.request(
+        {
+          messages: [
+            ask,
+            { role: 'assistant', content: [] },
+            {
+              role: 'user',
+              content: [
+                { type: 'tool_result', tool_use_id: 'toolu_1', content: 'sunny' },
+                { type: 'text', text: 'In Celsius, please.' },
+              ],
+            },
+          ],
+        },
+        at(3),
+      ),
+      ...reader.response(
+        {
+          id: 'm2',
+          role: 'assistant',
+          content: [{ type: 'text', text: '18°C' }],
+          stop_reason: 'end_turn',
+          usage: {},
+        },
+        at(4),
+      ),
+    ];
+    const model = replay(events);
+    const agent = model.turns.filter((turn) => turn.speaker.kind === 'agent');
+    expect(agent).toHaveLength(1);
+    expect(agent[0]!.steps.map((step) => [step.label, step.slot, step.state])).toEqual([
+      ['weather: lookup', { response: 1, call: 1 }, 'ok'],
+      ['get_weather', { response: 1, call: 2 }, 'ok'],
+    ]);
+    expect(model.turns.map((turn) => turn.text)).toContain('In Celsius, please.');
+  });
+
+  it('fails the turn on a stream error, and stops a turn whose stream never ended', () => {
+    const broken = messagesReader({ scrub: false });
+    const failed = [
+      ...broken.request({ messages: [ask] }, at(1)),
+      ...broken.stream({ type: 'message_start', message: { id: 'm1', content: [] } }, at(2)),
+      ...broken.stream({ type: 'error', error: { type: 'overloaded_error' } }, at(3)),
+    ];
+    expect(replay(failed).runs[0]).toMatchObject({ state: 'failed', reason: 'error' });
+    const cut = messagesReader({ scrub: false, partial: true });
+    const stopped = [
+      ...cut.request({ messages: [ask] }, at(1)),
+      ...cut.stream({ type: 'message_start', message: { id: 'm1', content: [] } }, at(2)),
+      ...cut.stream(
+        { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+        at(2),
+      ),
+      ...cut.stream(
+        { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Half' } },
+        at(3),
+      ),
+      ...cut.end(at(4)),
+    ];
+    expect(replay(stopped).turns[1]).toMatchObject({ state: 'stopped' });
+  });
 });

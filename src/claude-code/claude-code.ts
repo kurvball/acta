@@ -86,7 +86,16 @@ export function readerCore(
   let out: RunEvent[] = [];
   const heard = new Set<string>();
   const refusals = new Map<string, string>();
-  const held: (() => void)[] = [];
+  const held: { act: () => void; at: string }[] = [];
+  const waiting = new Map<string, { act: () => void; at: string }[]>();
+  const later = (queued: { act: () => void; at: string }[]) => {
+    const now = at;
+    for (const each of queued) {
+      at = each.at;
+      each.act();
+    }
+    at = now;
+  };
   let interrupted = false;
 
   const emit = (event: RunEvent) => {
@@ -119,7 +128,7 @@ export function readerCore(
     if (cwd) placeOf(run).cwd = cwd;
     emit({
       type: 'run.started',
-      at,
+      at: held[0]?.at ?? at,
       run: {
         id: run,
         title: options.title ?? (mode === 'stream' ? 'Agent SDK session' : 'Claude Code session'),
@@ -127,7 +136,7 @@ export function readerCore(
         ...(cwd && { cwd }),
       },
     });
-    for (const act of held.splice(0)) act();
+    later(held.splice(0));
   };
   const endTurn = (owner: string, state: 'done' | 'stopped' | 'failed', reason?: string) => {
     const place = placeOf(owner);
@@ -210,6 +219,8 @@ export function readerCore(
       place.lead = placeOf(owner).speaker;
     }
     openAsks(asking, open, step, turn);
+    later(waiting.get(step) ?? []);
+    waiting.delete(step);
   };
 
   const setDoc = (open: Pending, line: Json) => {
@@ -410,7 +421,13 @@ export function readerCore(
       act();
       return options.scrub === false ? out : scrubJson(out);
     },
-    onStart: (act) => (started ? act() : void held.push(act)),
+    onStart: (act) => (started ? act() : void held.push({ act, at })),
+    whenStep: (step, act) =>
+      pending.has(step) ? act() : void waiting.set(step, [...(waiting.get(step) ?? []), { act, at }]),
+    flush(step) {
+      later(waiting.get(step) ?? []);
+      waiting.delete(step);
+    },
   };
   const system = systemReader(inside);
 
@@ -443,6 +460,7 @@ export function readerCore(
     const inline = parentTool ? pending.get(parentTool)?.child : undefined;
     if (line.isMeta === true || line.isCompactSummary === true) return out;
     if (owner === null && !inline && line.isSidechain === true) return out;
+    if (interrupted && owner === null && !inline && line.type === 'assistant') return out;
     const message = record(line.message);
     const results = blocks(message?.content).some((block) => block.type === 'tool_result');
     if (
@@ -509,6 +527,8 @@ export function readerCore(
       out = [];
       if (given) at = given;
       if (!started) return out;
+      for (const queued of waiting.values()) later(queued);
+      waiting.clear();
       for (const [child, state] of childStates) {
         endTurn(child, 'stopped');
         if (state === 'working') emit({ type: 'run.state', at, run: child, state: 'stopped' });

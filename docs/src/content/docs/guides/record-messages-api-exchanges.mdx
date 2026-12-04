@@ -14,7 +14,8 @@ stream events, your app sent and got back.
 <Steps>
 
 1. **Read a logged conversation.** Each exchange is a request, its response and when they happened. A request holds
-   the whole conversation so far; the reader takes only the messages it hasn't seen:
+   the whole conversation so far; the reader compares it with the last one and takes only the person's messages it
+   hasn't read, so a retried request is read once and an edited message is read as new:
 
    ```ts title="record.ts"
    import { fromMessages } from '@kurvball/acta/messages';
@@ -27,7 +28,9 @@ stream events, your app sent and got back.
    A person's message is a person turn. The responses until the model stops are one agent turn: its text by response,
    its thinking as `think` steps, each tool call a step with its slot, and each response's usage, model and finish.
    `end_turn` ends the turn `done`, `max_tokens` ends it `failed` with the reason `max-tokens`, and `refusal` ends it
-   `failed` with `refusal`. A tool result in the next request ends its step.
+   `failed` with `refusal`. A tool result in the next request ends its step, and text sent beside a tool result is a person turn that
+   leaves the agent's turn going. Server tools and MCP connector calls are steps too, ended by their results in the
+   same response.
 
 2. **Say which of your tools ask a person and which start an agent.** The API doesn't know, so two callbacks tell the
    reader:
@@ -54,7 +57,8 @@ stream events, your app sent and got back.
    events.push(...reader.end());
    ```
 
-   A streamed response gives the same events as the whole one, each text block whole once its message stops.
+   A streamed response gives the same events as the whole one, each text block whole once its message stops. A
+   stream `error` ends the turn `failed`, and a stream that never stops ends `stopped` at `end()`.
    `partial: true` adds the text deltas as `partial` text for a live view, outside the scrubbing guarantee.
 
 </Steps>

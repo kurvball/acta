@@ -81,7 +81,7 @@
       "step": {
         "id": "toolu_1",
         "kind": "tool",
-        "label": "Used get_weather",
+        "label": "get_weather",
         "tool": {
           "name": "get_weather",
           "call": "toolu_1"

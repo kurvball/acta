@@ -6,7 +6,7 @@
       "model": "claude-opus-5-5",
       "cwd": "~/shop",
       "state": "done",
-      "started": "2026-01-15T12:00:01.000Z",
+      "started": "2026-01-15T12:00:00.000Z",
       "todos": [
         {
           "text": "Read the notes",
@@ -62,8 +62,8 @@
       "state": "done",
       "steps": [],
       "attachments": [],
-      "started": "2026-01-15T12:00:01.000Z",
-      "ended": "2026-01-15T12:00:01.000Z"
+      "started": "2026-01-15T12:00:00.000Z",
+      "ended": "2026-01-15T12:00:00.000Z"
     },
     {
       "id": "s1:u2",
@@ -258,6 +258,11 @@
         {
           "id": "allow",
           "label": "Allow",
+          "intent": "approve"
+        },
+        {
+          "id": "always",
+          "label": "Always allow",
           "intent": "approve"
         },
         {

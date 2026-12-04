@@ -49,12 +49,14 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    };
    ```
 
-   A denied step ends `refused`. A rule's or a classifier's denial asks nobody: the stream says so, and the reader ends
-   the step `refused` with the decision's kind as its `reason`, without an ask. `AskUserQuestion` and `ExitPlanMode`
-   open their asks from the tool call itself, so the reader ignores `asked` for them.
+   A denied step ends `refused`. An answer that keeps a rule (`updatedPermissions`) is recorded as `always`. When
+   `canUseTool` fires before the host has read the message that made the call, the ask waits for that step, so it
+   belongs to the right run, a sub-agent's included. A rule's or a classifier's denial asks nobody: the stream says so,
+   and the reader ends the step `refused` with the decision's kind as its `reason`, without an ask. `AskUserQuestion`
+   and `ExitPlanMode` open their asks from the tool call itself, so the reader ignores `asked` for them.
 
-4. **Tell it what else happens in the host.** An MCP server's request for input is an ask too; a checkpoint, a rewind
-   and an interrupt each have their own call:
+4. **Tell it what else happens in the host.** An MCP server's request for input is an ask too, with its address when
+   it asks the person to open one; a checkpoint, a rewind and an interrupt each have their own call:
 
    ```ts title="host.ts"
    events.push(
@@ -79,7 +81,8 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
 </Steps>
 
 Tool inputs, an answer's changed input and an MCP form's content are recorded only with `details: true`. Text streams
-whole: each text block reaches the record when its message ends. For a live view, `partial: true` adds the stream's
+whole: each text block reaches the record when its message ends. After `interrupted()`, the reader ignores what the
+stream still sends until its result; a prompt given before the stream starts keeps its own time. For a live view, `partial: true` adds the stream's
 text deltas as `partial` text, which falls outside the scrubbing guarantee; leave it off for a record you keep.
 
 ## Related

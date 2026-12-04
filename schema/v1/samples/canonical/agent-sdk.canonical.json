@@ -16,6 +16,11 @@
               "label": "Allow"
             },
             {
+              "id": "always",
+              "intent": "approve",
+              "label": "Always allow"
+            },
+            {
               "id": "deny",
               "intent": "decline",
               "label": "Deny"

@@ -1,14 +1,5 @@
 import { usageOf } from '../claude-code/lines.ts';
-import {
-  blocks,
-  clipped,
-  record,
-  resultText,
-  stepKindOf,
-  stepLabelOf,
-  text,
-  type Json,
-} from '../claude-code/tools.ts';
+import { blocks, clipped, record, resultText, text, type Json } from '../claude-code/tools.ts';
 import type { RunEvent, RunRecord, Source } from '../record/events.ts';
 import type { Attachment, Choice } from '../record/model.ts';
 import { scrubJson } from '../scrub/scrub.ts';
@@ -65,6 +56,10 @@ const ENDINGS: Record<string, { state: 'done' | 'failed'; reason?: string } | nu
 };
 
 const SERVER_RESULT = /_tool_result$/;
+const TOOL_USES = new Set(['tool_use', 'server_tool_use', 'mcp_tool_use']);
+
+const keyOf = (message: Json | null): string =>
+  message?.role === 'user' ? JSON.stringify(message.content ?? null) : text(message?.role);
 
 function parsed(json: string): unknown {
   try {
@@ -87,7 +82,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
   let out: RunEvent[] = [];
   let started = false;
   let idle = false;
-  let seen = 0;
+  let history: string[] = [];
   let turns = 0;
   let turn: string | null = null;
   let responses = 0;
@@ -128,7 +123,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
     return turn;
   };
 
-  const said = (content: unknown) => {
+  const said = (content: unknown, beside = false) => {
     const parts = typeof content === 'string' ? [{ type: 'text', text: content }] : blocks(content);
     const words = parts
       .filter((part) => part.type === 'text')
@@ -137,13 +132,12 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
       .trim();
     const files = parts.filter((part) => part.type === 'image' || part.type === 'document');
     if (words === '' && files.length === 0) return;
-    endTurn('done');
+    if (!beside) endTurn('done');
     turns += 1;
     const id = `${run}:t${turns}`;
     const attachments: Attachment[] = files.map((part, i) => ({
       id: `${id}:file:${i + 1}`,
-      name:
-        text(record(part.source)?.media_type) || `${part.type === 'image' ? 'Image' : 'Document'} ${i + 1}`,
+      name: text(part.title) || `${part.type === 'image' ? 'Image' : 'Document'} ${i + 1}`,
       kind: part.type === 'image' ? 'image' : 'file',
     }));
     emit({
@@ -188,7 +182,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
 
   const toolStep = (current: string, block: Json, slot: { response: number; call: number }) => {
     const call: CalledTool = { id: text(block.id), name: text(block.name), input: record(block.input) ?? {} };
-    const server = block.type === 'server_tool_use';
+    const server = block.type !== 'tool_use';
     const ask = server ? null : options.askOf?.(call);
     const agent = server || ask ? null : options.agentOf?.(call);
     const child = agent ? `${run}/${call.id}` : undefined;
@@ -199,8 +193,8 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
       turn: current,
       step: {
         id: call.id,
-        kind: server && call.name.startsWith('web') ? 'web' : stepKindOf(call.name),
-        label: stepLabelOf(call.name, call.input),
+        kind: server && call.name.startsWith('web') ? 'web' : 'tool',
+        label: text(block.server_name) ? `${text(block.server_name)}: ${call.name}` : call.name,
         ...(child && { run: child }),
         tool: { name: call.name, call: call.id, ...(options.details && { input: call.input }) },
         slot,
@@ -223,7 +217,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
         },
       });
     if (child) {
-      const title = agent?.title || stepLabelOf(call.name, call.input);
+      const title = agent?.title || call.name;
       emit({
         type: 'run.started',
         at,
@@ -271,7 +265,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
           step: { id: step, kind: 'think', label: 'Thought' },
         });
         emit({ type: 'step.ended', at, step, state: 'ok' });
-      } else if (block.type === 'tool_use' || block.type === 'server_tool_use') {
+      } else if (TOOL_USES.has(text(block.type))) {
         calls += 1;
         toolStep(current, block, { response, call: calls });
       } else if (SERVER_RESULT.test(text(block.type))) finish(text(block.tool_use_id), block);
@@ -289,6 +283,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
       ...(stop && { finish: stop }),
       usage: usageOf(message) ?? {},
     });
+    history.push('assistant');
     const ending = stop in ENDINGS ? ENDINGS[stop] : { state: 'done' as const };
     if (!ending) return;
     endTurn(ending.state, ending.reason);
@@ -298,8 +293,11 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
 
   const request = (params: { messages: unknown[] }) => {
     const messages = Array.isArray(params.messages) ? params.messages.map(record) : [];
-    if (messages.length < seen) seen = 0;
-    for (const message of messages.slice(seen)) {
+    const keys = messages.map(keyOf);
+    let same = 0;
+    while (same < keys.length && same < history.length && keys[same] === history[same]) same += 1;
+    history = keys;
+    for (const message of messages.slice(same)) {
       if (!message || message.role !== 'user') continue;
       start();
       const parts = blocks(message.content);
@@ -311,13 +309,22 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
           : parts.filter((part) => part.type !== 'tool_result');
       if (typeof rest === 'string' || rest.length > 0) {
         wake();
-        said(rest);
+        said(
+          rest,
+          parts.some((part) => part.type === 'tool_result'),
+        );
       }
     }
-    seen = messages.length + 1;
   };
 
   const stream = (event: Json) => {
+    if (event.type === 'error') {
+      streamed = null;
+      endTurn('failed', 'error');
+      emit({ type: 'run.state', at, run, state: 'failed', reason: 'error' });
+      idle = true;
+      return;
+    }
     if (event.type === 'message_start') streamed = { ...record(event.message), content: [] };
     if (!streamed) return;
     const content = streamed.content as Json[];
@@ -378,7 +385,8 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
           if (found.child) emit({ type: 'run.state', at, run: found.child, state: 'stopped' });
         }
         open.clear();
-        endTurn('done');
+        endTurn(streamed ? 'stopped' : 'done');
+        streamed = null;
         if (!idle) emit({ type: 'run.state', at, run, state: 'done' });
         idle = true;
       }),

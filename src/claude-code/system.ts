@@ -20,6 +20,8 @@ export interface Inside {
   wake(): void;
   collect(given: string | undefined, act: () => void): RunEvent[];
   onStart(act: () => void): void;
+  whenStep(step: string, act: () => void): void;
+  flush(step: string): void;
 }
 
 const WORD = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -85,7 +87,7 @@ export function systemReader(inside: Inside): (line: Json, owner: string) => voi
       const child = inside.childOf(text(line.tool_use_id));
       if (!id || tasks.has(id)) return;
       if (child) return void tasks.set(id, child);
-      const root = inside.root();
+      const root = tasks.get(text(line.parent_task_id)) ?? inside.root();
       const run = `${root}/task:${id}`;
       const reason = text(line.description) || 'A background task';
       tasks.set(id, run);

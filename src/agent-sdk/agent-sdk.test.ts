@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validRecord, errorsOf } from '../../test/schema.ts';
 import { replay } from '../record/reduce.ts';
 import { agentSdkReader } from './agent-sdk.ts';
-import { at, session, init, said, recorded, tidy } from '../../test/records/agent-sdk.ts';
+import { at, call, session, init, said, recorded, tidy } from '../../test/records/agent-sdk.ts';
 
 describe('the Agent SDK stream reader', () => {
   it('writes a valid record that names the stream as its source', () => {
@@ -142,5 +142,59 @@ describe('the Agent SDK stream reader', () => {
         .flat()
         .some((event) => event.type === 'turn.text'),
     ).toBe(false);
+  });
+
+  it('waits for the step before opening an ask asked early, and records "always allow"', () => {
+    const record = recorded((reader) => [
+      reader.read(init, at(1)),
+      reader.read(
+        said('m1', [call('call-task', 'Task', { description: 'Look', prompt: 'Look around' })]),
+        at(2),
+      ),
+      reader.asked(
+        {
+          id: 'req-2',
+          tool: 'Bash',
+          toolUseID: 'call-ls',
+          agentID: 'agent-1',
+          input: { command: 'ls' },
+          suggestions: [{ type: 'addRules', rules: [{ toolName: 'Bash' }] }],
+        },
+        at(3),
+      ),
+      reader.read(
+        { ...said('m2', [call('call-ls', 'Bash', { command: 'ls' })]), parent_tool_use_id: 'call-task' },
+        at(4),
+      ),
+      reader.answered('req-2', { behavior: 'allow', updatedPermissions: [{ type: 'addRules' }] }, at(5)),
+    ]);
+    const ask = replay(record).asks[0];
+    expect(ask).toMatchObject({
+      run: 's1/call-task',
+      step: 'call-ls',
+      asked: at(3),
+      answer: { choice: 'always' },
+    });
+    expect(ask?.choices.map((choice) => choice.id)).toEqual(['allow', 'always', 'deny']);
+  });
+
+  it('starts the run at a held prompt’s time, ignores what streams after an interrupt, and shows a URL it asked to open', () => {
+    const record = recorded((reader) => [
+      reader.prompt('Go', [], at(0)),
+      reader.read(init, at(2)),
+      reader.read(said('m1', [{ type: 'text', text: 'Going' }]), at(3)),
+      reader.interrupted(at(4)),
+      reader.read(said('m2', [{ type: 'text', text: 'still going' }]), at(5)),
+      reader.read({ ...session, type: 'result', subtype: 'error_during_execution', is_error: true }, at(6)),
+      reader.asked(
+        { kind: 'input', id: 'el-2', message: 'Sign in', mode: 'url', url: 'https://example.com/login' },
+        at(7),
+      ),
+    ]);
+    const model = replay(record);
+    expect(model.runs[0]?.started).toBe(at(0));
+    expect(model.turns[0]).toMatchObject({ started: at(0), text: 'Go' });
+    expect(model.turns.map((turn) => turn.text)).toEqual(['Go', 'Going']);
+    expect(model.asks[0]?.says).toBe('Sign in\nhttps://example.com/login');
   });
 });
