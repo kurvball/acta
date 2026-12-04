@@ -37,125 +37,6 @@
         "stopped"
       ]
     },
-    "Run": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "title": {
-          "type": "string"
-        },
-        "parent": {
-          "type": "string",
-          "minLength": 1
-        },
-        "activity": {
-          "type": "string"
-        },
-        "fork": {
-          "type": "object",
-          "properties": {
-            "reason": {
-              "type": "string"
-            },
-            "step": {
-              "type": "string",
-              "minLength": 1
-            },
-            "group": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "reason"
-          ]
-        },
-        "join": {
-          "type": "object",
-          "properties": {
-            "into": {
-              "type": "string",
-              "minLength": 1
-            },
-            "quorum": {
-              "type": "string",
-              "enum": [
-                "all",
-                "each",
-                "none"
-              ]
-            }
-          },
-          "required": [
-            "into",
-            "quorum"
-          ]
-        },
-        "model": {
-          "type": "string"
-        },
-        "told": {
-          "type": "object",
-          "properties": {
-            "role": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
-                },
-                "version": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "hash": {
-                  "type": "string",
-                  "pattern": "^[0-9a-f]{64}$"
-                }
-              },
-              "required": [
-                "id",
-                "version",
-                "hash"
-              ]
-            },
-            "rendering": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            },
-            "target": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
-            }
-          },
-          "required": [
-            "role",
-            "rendering",
-            "target"
-          ]
-        },
-        "state": {
-          "$ref": "#/$defs/RunState"
-        },
-        "started": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "ended": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "state",
-        "started"
-      ]
-    },
     "Speaker": {
       "type": "object",
       "properties": {
@@ -206,123 +87,6 @@
         "kind"
       ]
     },
-    "Step": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "kind": {
-          "type": "string",
-          "enum": [
-            "think",
-            "read",
-            "edit",
-            "search",
-            "command",
-            "web",
-            "tool",
-            "note"
-          ]
-        },
-        "label": {
-          "type": "string"
-        },
-        "state": {
-          "type": "string",
-          "enum": [
-            "running",
-            "ok",
-            "failed",
-            "refused"
-          ]
-        },
-        "detail": {
-          "type": "string"
-        },
-        "started": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "ended": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "run": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "label",
-        "state",
-        "started"
-      ]
-    },
-    "Turn": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "run": {
-          "type": "string",
-          "minLength": 1
-        },
-        "speaker": {
-          "$ref": "#/$defs/Speaker"
-        },
-        "text": {
-          "type": "string"
-        },
-        "activity": {
-          "type": "string"
-        },
-        "state": {
-          "type": "string",
-          "enum": [
-            "streaming",
-            "done",
-            "stopped",
-            "failed"
-          ]
-        },
-        "steps": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Step"
-          }
-        },
-        "attachments": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Attachment"
-          }
-        },
-        "started": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "ended": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "run",
-        "speaker",
-        "text",
-        "state",
-        "steps",
-        "attachments",
-        "started"
-      ]
-    },
     "Choice": {
       "type": "object",
       "properties": {
@@ -344,100 +108,6 @@
       "required": [
         "id",
         "label"
-      ]
-    },
-    "Answer": {
-      "type": "object",
-      "properties": {
-        "choice": {
-          "type": "string",
-          "minLength": 1
-        },
-        "text": {
-          "type": "string"
-        },
-        "by": {
-          "type": "string"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "by",
-        "at"
-      ]
-    },
-    "Ask": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "run": {
-          "type": "string",
-          "minLength": 1
-        },
-        "step": {
-          "type": "string",
-          "minLength": 1
-        },
-        "from": {
-          "type": "string"
-        },
-        "says": {
-          "type": "string"
-        },
-        "choices": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Choice"
-          }
-        },
-        "other": {
-          "type": "boolean"
-        },
-        "risk": {
-          "type": "string"
-        },
-        "command": {
-          "type": "string"
-        },
-        "waiting": {
-          "type": "string",
-          "enum": [
-            "blocked",
-            "going-ahead",
-            "your-call"
-          ]
-        },
-        "state": {
-          "type": "string",
-          "enum": [
-            "open",
-            "answered",
-            "withdrawn"
-          ]
-        },
-        "asked": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "answer": {
-          "$ref": "#/$defs/Answer"
-        }
-      },
-      "required": [
-        "id",
-        "run",
-        "from",
-        "says",
-        "choices",
-        "waiting",
-        "state",
-        "asked"
       ]
     },
     "FileEntry": {
@@ -462,129 +132,187 @@
       ]
     },
     "Block": {
-      "oneOf": [
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "allOf": [
         {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "text"
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "text"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "callout"
-            },
-            "tone": {
-              "type": "string",
-              "enum": [
-                "note",
-                "tip",
-                "important",
-                "warning",
-                "caution"
-              ]
-            },
-            "text": {
-              "type": "string"
-            },
-            "title": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "tone",
-            "text"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "quote"
-            },
-            "text": {
-              "type": "string"
-            },
-            "source": {
-              "type": "string"
-            },
-            "run": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "kind",
-            "text"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "figure"
-            },
-            "alt": {
-              "type": "string"
-            },
-            "src": {
-              "type": "string"
-            },
-            "caption": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "alt"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "files"
-            },
-            "files": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/FileEntry"
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "text"
               }
-            }
+            },
+            "required": [
+              "kind"
+            ]
           },
-          "required": [
-            "kind",
-            "files"
-          ]
+          "then": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
         },
         {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "const": "code"
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "callout"
+              }
             },
-            "code": {
-              "type": "string"
-            },
-            "language": {
-              "type": "string"
-            }
+            "required": [
+              "kind"
+            ]
           },
-          "required": [
-            "kind",
-            "code"
-          ]
+          "then": {
+            "type": "object",
+            "properties": {
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "note",
+                  "tip",
+                  "important",
+                  "warning",
+                  "caution"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tone",
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "quote"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "figure"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "alt": {
+                "type": "string"
+              },
+              "src": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "alt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "files"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/FileEntry"
+                }
+              }
+            },
+            "required": [
+              "files"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "code"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "language": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          }
         }
       ]
     },

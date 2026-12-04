@@ -82,6 +82,18 @@ describe('acta', () => {
       expect(result.problems.map((problem) => problem.path)).toEqual(
         expect.arrayContaining(['/source', '/events/0/run/title']),
       );
+      const late = join(folder, 'late.json');
+      writeFileSync(
+        late,
+        JSON.stringify({
+          version: 1,
+          source: { kind: 'hand' },
+          events: [{ type: 'run.started', at: 'banana', run: { id: 'r', title: 'T' } }],
+        }),
+      );
+      expect(main(['check', late]).err).toBe(
+        `${late} at /events/0/at: is not a date and time such as 2026-01-15T12:00:00Z.\n`,
+      );
       expect(main(['check', join(folder, 'none.json')]).code).toBe(1);
       expect(main(['check', leaky, '--loud']).code).toBe(2);
     } finally {

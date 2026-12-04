@@ -29,7 +29,12 @@ export const COMMANDS: Command[] = [
     name: 'check',
     args: '<record.json>',
     says: 'Checks a record against its schema, and that scrubbing would change nothing in it, string by string and in its text put together. Prints each problem, or that it passes.',
-    options: [{ flag: '--json', says: 'Prints the result as JSON: ok, and each problem with its path.' }],
+    options: [
+      {
+        flag: '--json',
+        says: 'Prints the result as JSON, as schema/v1/check.schema.json describes: ok, and each problem with its path.',
+      },
+    ],
   },
   { name: 'help', args: '', says: 'Prints how to use the command.', options: [] },
   { name: '--version', args: '', says: "Prints Acta's version.", options: [] },

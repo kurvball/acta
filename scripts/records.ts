@@ -7,18 +7,17 @@ import { check } from '../src/cli/check.ts';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURES = 'test/fixtures/';
 
+const SPOKEN = new Set(['user', 'assistant', 'result']);
+
 export function readsAsTranscript(text: string): boolean {
-  const lines = text.split('\n').filter((line) => line.trim() !== '');
-  if (lines.length === 0) return false;
-  return lines.slice(0, 20).some((line) => {
+  if (text.includes('\0')) return false;
+  return text.split('\n').some((line) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{') || !trimmed.includes('ession')) return false;
     try {
-      const value = JSON.parse(line) as Record<string, unknown>;
-      return (
-        typeof value === 'object' &&
-        value !== null &&
-        typeof value.sessionId === 'string' &&
-        (value.type === 'user' || value.type === 'assistant')
-      );
+      const value = JSON.parse(trimmed) as Record<string, unknown>;
+      const session = typeof value.sessionId === 'string' || typeof value.session_id === 'string';
+      return typeof value === 'object' && value !== null && session && SPOKEN.has(String(value.type));
     } catch {
       return false;
     }
@@ -59,7 +58,7 @@ export function problemsIn(files: string[], read: (file: string) => string): str
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
     .split('\0')
-    .filter((file) => file.endsWith('.json') || file.endsWith('.jsonl'));
+    .filter((file) => file !== '' && !/\.(png|jpe?g|gif|ico|woff2?|tgz|gz|zip|pdf)$/i.test(file));
   const found = problemsIn(files, (file) => readFileSync(join(ROOT, file), 'utf8'));
   if (found.length > 0) {
     process.stderr.write(

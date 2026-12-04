@@ -8,6 +8,10 @@ describe('the record guard', () => {
   it('finds a transcript outside the fixtures, and leaves the fixtures alone', () => {
     expect(readsAsTranscript(`${transcript}\n`)).toBe(true);
     expect(readsAsTranscript('{"name":"acta"}')).toBe(false);
+    const stream = JSON.stringify({ type: 'assistant', session_id: 's', message: { role: 'assistant' } });
+    const late = `${'{"type":"summary"}\n'.repeat(40)}${stream}\n`;
+    expect(readsAsTranscript(late)).toBe(true);
+    expect(problemsIn(['notes/run.log'], () => late)).toHaveLength(1);
     const files: Record<string, string> = {
       'notes/session.jsonl': transcript,
       'test/fixtures/transcripts/plain/session.jsonl': transcript,

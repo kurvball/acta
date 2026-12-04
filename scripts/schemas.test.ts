@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { errorsOf, validModel, validRecord } from '../test/schema.ts';
-import { recordSchema, runModelSchema, samples, schemaText } from './schemas.ts';
+import { checkSchema, recordSchema, runModelSchema, samples, schemaText } from './schemas.ts';
 
 const committed = (name: string) => readFileSync(new URL(`../schema/v1/${name}`, import.meta.url), 'utf8');
 const SAMPLES = new URL('../schema/v1/samples/', import.meta.url);
@@ -19,10 +19,11 @@ describe('the schemas', () => {
   it('match the model: run `pnpm schemas` after changing it', () => {
     expect(committed('run-model.schema.json')).toBe(schemaText(runModelSchema()));
     expect(committed('record.schema.json')).toBe(schemaText(recordSchema()));
+    expect(committed('check.schema.json')).toBe(schemaText(checkSchema()));
   });
 
   it('each stand alone and stay open', () => {
-    for (const schema of [recordSchema(), runModelSchema()]) {
+    for (const schema of [recordSchema(), runModelSchema(), checkSchema()]) {
       expect(refsIn(schema).filter((ref) => !ref.startsWith('#/'))).toEqual([]);
       expect(JSON.stringify(schema)).not.toContain('additionalProperties');
     }
@@ -53,5 +54,19 @@ describe('the schemas', () => {
     expect(validRecord(record([{ type: 'run.started', at, run: { title: 'No id' } }]))).toBe(false);
     expect(validRecord(record([{ at }]))).toBe(false);
     expect(validRecord({ version: 1, events: [] })).toBe(false);
+    const doc = (blocks: unknown[]) =>
+      record([
+        { type: 'doc.set', at, doc: { id: 'd', title: 'D', sections: [{ id: 's', heading: 'S', blocks }] } },
+      ]);
+    expect(validRecord(doc([{ kind: 'table', rows: [] }]))).toBe(true);
+    expect(validRecord(doc([{ kind: 'text' }]))).toBe(false);
+  });
+
+  it('carry only the definitions they use', () => {
+    for (const schema of [recordSchema(), runModelSchema()]) {
+      const defs = Object.keys((schema.$defs ?? {}) as object);
+      const text = JSON.stringify(schema);
+      expect(defs.filter((name) => !text.includes(`"#/$defs/${name}"`))).toEqual([]);
+    }
   });
 });

@@ -48,6 +48,7 @@ export interface ClaudeCodeReader {
   close(run: string): RunEvent[];
   end(at?: string): RunEvent[];
   readonly children: ReadonlyMap<string, string>;
+  readonly source: Source;
 }
 
 interface Pending {
@@ -102,6 +103,7 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
   const pending = new Map<string, Pending>();
   const docs = new Map<string, Doc>();
   const children = new Map<string, string>();
+  const source: Source = { kind: 'claude-code' };
   let out: RunEvent[] = [];
 
   const emit = (event: RunEvent) => {
@@ -383,6 +385,11 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
     out = [];
     const line = record(raw);
     if (!line) return out;
+    if (!source.session && text(line.sessionId)) {
+      if (text(line.entrypoint).startsWith('sdk')) source.kind = 'agent-sdk';
+      if (text(line.version)) source.version = text(line.version);
+      source.session = text(line.sessionId);
+    }
     if (typeof line.timestamp === 'string') at = line.timestamp;
     else if (given) at = given;
     const parentTool = text(line.parent_tool_use_id);
@@ -445,6 +452,9 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
       return clean(out);
     },
     children,
+    get source() {
+      return { ...source };
+    },
   };
 }
 
@@ -487,13 +497,6 @@ export function fromClaudeCode(lines: unknown[], options: ClaudeCodeOptions = {}
     .map((event, order) => ({ event, order }))
     .sort((a, b) => timeOf(a.event) - timeOf(b.event) || a.order - b.order)
     .map(({ event }) => event);
-  const first = lines.map((line) => record(line)).find((line) => line && text(line.sessionId));
-  const entry = text(first?.entrypoint);
-  const source: Source = {
-    kind: entry.startsWith('sdk') ? 'agent-sdk' : 'claude-code',
-    ...(text(first?.version) && { version: text(first?.version) }),
-    ...(text(first?.sessionId) && { session: text(first?.sessionId) }),
-  };
-  const made: RunRecord = { version: 1, source, ...(title && { title }), events: ordered };
+  const made: RunRecord = { version: 1, source: reader.source, ...(title && { title }), events: ordered };
   return options.scrub === false ? made : scrubJson(made);
 }

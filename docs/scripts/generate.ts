@@ -151,13 +151,14 @@ export function jsonPage(): string[] {
   const model = readSchema('run-model.schema.json');
   const record = readSchema('record.schema.json');
   const lines = [
-    'Acta publishes two JSON Schemas, draft 2020-12. Each stands alone: it refers to no other file, so a copy of it',
+    'Acta publishes three JSON Schemas, draft 2020-12. Each stands alone: it refers to no other file, so a copy of it',
     'validates on its own, under its `$id`.',
     '',
     '| Schema | `$id` |',
     '| --- | --- |',
     '| Record | [`/schema/v1/record.schema.json`](/schema/v1/record.schema.json) |',
     '| Run model | [`/schema/v1/run-model.schema.json`](/schema/v1/run-model.schema.json) |',
+    '| `acta check --json` | [`/schema/v1/check.schema.json`](/schema/v1/check.schema.json) |',
     '',
     'Version 1 only grows: a new optional field or a new event type is a minor release, and a reader ignores what it',
     "doesn't know. A changed shape is a major release and a `schema/v2/`. Samples of each schema sit beside it, in",
@@ -246,7 +247,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ].join('\n'),
   );
   mkdirSync(join(ROOT, 'docs/public/schema/v1'), { recursive: true });
-  for (const name of ['record.schema.json', 'run-model.schema.json']) {
+  for (const name of ['record.schema.json', 'run-model.schema.json', 'check.schema.json']) {
     copyFileSync(join(ROOT, 'schema/v1', name), join(ROOT, 'docs/public/schema/v1', name));
   }
   process.stdout.write('Wrote the CLI, JSON contract and changelog pages, and served the schemas.\n');

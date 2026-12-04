@@ -34,6 +34,36 @@ const object = (properties: Schema, required: string[]): Schema => ({ type: 'obj
 const without = (values: readonly string[], left: string): string[] =>
   values.filter((value) => value !== left);
 
+function blockOf(kind: string, fields: Schema, required: string[]): Schema {
+  return {
+    if: { properties: { kind: { const: kind } }, required: ['kind'] },
+    then: object(fields, required),
+  };
+}
+
+function refsOf(value: unknown, found: Set<string>): Set<string> {
+  if (Array.isArray(value)) for (const item of value) refsOf(item, found);
+  else if (value && typeof value === 'object')
+    for (const [key, inner] of Object.entries(value)) {
+      if (key === '$ref' && typeof inner === 'string') found.add(inner.replace('#/$defs/', ''));
+      else refsOf(inner, found);
+    }
+  return found;
+}
+
+function used(root: Schema, defs: Record<string, Schema>): Record<string, Schema> {
+  const names = new Set<string>();
+  const visit = (value: unknown): void => {
+    for (const name of refsOf(value, new Set()))
+      if (!names.has(name)) {
+        names.add(name);
+        visit(defs[name]);
+      }
+  };
+  visit(root);
+  return Object.fromEntries(Object.entries(defs).filter(([name]) => names.has(name)));
+}
+
 const fork = object({ reason: string, step: id, group: id }, ['reason']);
 const join = object({ into: id, quorum: oneOf(QUORUMS) }, ['into', 'quorum']);
 const sha256: Schema = { type: 'string', pattern: '^[0-9a-f]{64}$' };
@@ -112,17 +142,14 @@ const DEFS: Record<string, Schema> = {
   ),
   FileEntry: object({ path: string, change: oneOf(FILE_CHANGES) }, ['path', 'change']),
   Block: {
-    oneOf: [
-      object({ kind: { const: 'text' }, text: string }, ['kind', 'text']),
-      object({ kind: { const: 'callout' }, tone: oneOf(CALLOUT_TONES), text: string, title: string }, [
-        'kind',
-        'tone',
-        'text',
-      ]),
-      object({ kind: { const: 'quote' }, text: string, source: string, run: id }, ['kind', 'text']),
-      object({ kind: { const: 'figure' }, alt: string, src: string, caption: string }, ['kind', 'alt']),
-      object({ kind: { const: 'files' }, files: list(ref('FileEntry')) }, ['kind', 'files']),
-      object({ kind: { const: 'code' }, code: string, language: string }, ['kind', 'code']),
+    ...object({ kind: id }, ['kind']),
+    allOf: [
+      blockOf('text', { text: string }, ['text']),
+      blockOf('callout', { tone: oneOf(CALLOUT_TONES), text: string, title: string }, ['tone', 'text']),
+      blockOf('quote', { text: string, source: string, run: id }, ['text']),
+      blockOf('figure', { alt: string, src: string, caption: string }, ['alt']),
+      blockOf('files', { files: list(ref('FileEntry')) }, ['files']),
+      blockOf('code', { code: string, language: string }, ['code']),
     ],
   },
   Section: object(
@@ -136,17 +163,46 @@ const DEFS: Record<string, Schema> = {
 };
 
 export function runModelSchema(): Schema {
+  const root = object(
+    { runs: list(ref('Run')), turns: list(ref('Turn')), asks: list(ref('Ask')), docs: list(ref('Doc')) },
+    ['runs', 'turns', 'asks', 'docs'],
+  );
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: `${ID}run-model.schema.json`,
     title: 'Acta run model',
     description:
       'A record folded into its state at one moment: the runs, their turns and steps, the asks and the documents.',
+    ...root,
+    $defs: used(root, DEFS),
+  };
+}
+
+export function checkSchema(): Schema {
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: `${ID}check.schema.json`,
+    title: 'acta check --json',
+    description:
+      'What `acta check --json` prints: whether the record passes, and each problem with where it is.',
     ...object(
-      { runs: list(ref('Run')), turns: list(ref('Turn')), asks: list(ref('Ask')), docs: list(ref('Doc')) },
-      ['runs', 'turns', 'asks', 'docs'],
+      {
+        ok: { type: 'boolean' },
+        problems: list(
+          object(
+            {
+              path: {
+                type: 'string',
+                description: 'A JSON pointer into the record, or the turn the text is from',
+              },
+              message: string,
+            },
+            ['path', 'message'],
+          ),
+        ),
+      },
+      ['ok', 'problems'],
     ),
-    $defs: DEFS,
   };
 }
 
@@ -211,21 +267,23 @@ export function recordSchema(): Schema {
     event('doc.set', { doc: ref('Doc') }, ['doc']),
   ];
   const source = object({ kind: word, version: string, session: string }, ['kind']);
+  const root = object(
+    { version: { const: 1 }, source: ref('Source'), title: string, events: list(ref('RunEvent')) },
+    ['version', 'source', 'events'],
+  );
+  const defs: Record<string, Schema> = {
+    ...DEFS,
+    Source: source,
+    RunEvent: { ...object({ type: id, at: time }, ['type', 'at']), allOf: events },
+  };
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: `${ID}record.schema.json`,
     title: 'Acta record',
     description:
       'What an agent did, as events in time order. Folding them gives the run model at any moment. Readers ignore fields and event types they do not know.',
-    ...object(
-      { version: { const: 1 }, source: ref('Source'), title: string, events: list(ref('RunEvent')) },
-      ['version', 'source', 'events'],
-    ),
-    $defs: {
-      ...DEFS,
-      Source: source,
-      RunEvent: { ...object({ type: id, at: time }, ['type', 'at']), allOf: events },
-    },
+    ...root,
+    $defs: used(root, defs),
   };
 }
 
@@ -271,6 +329,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = fileURLToPath(new URL('../schema/v1/', import.meta.url));
   writeFileSync(`${folder}run-model.schema.json`, schemaText(runModelSchema()));
   writeFileSync(`${folder}record.schema.json`, schemaText(recordSchema()));
+  writeFileSync(`${folder}check.schema.json`, schemaText(checkSchema()));
   mkdirSync(`${folder}samples`, { recursive: true });
   for (const [name, sample] of Object.entries(samples()))
     writeFileSync(`${folder}samples/${name}`, `${JSON.stringify(sample, null, 2)}\n`);

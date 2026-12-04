@@ -1,6 +1,6 @@
 import type { RunEvent } from '../record/events.ts';
 import type { Speaker, TurnState } from '../record/model.ts';
-import { scrubJson } from '../scrub/scrub.ts';
+import { scrubText } from '../scrub/scrub.ts';
 
 export interface SnapshotFrame {
   at: string;
@@ -16,30 +16,40 @@ export interface SnapshotOptions {
   scrub?: boolean;
 }
 
+const settledPart = (text: string): string => {
+  const end = Math.max(text.lastIndexOf(' '), text.lastIndexOf('\n'), text.lastIndexOf('\t'));
+  return end === -1 ? '' : text.slice(0, end + 1);
+};
+
 export function fromSnapshots(frames: SnapshotFrame[], options: SnapshotOptions): RunEvent[] {
   const events: RunEvent[] = [];
   const { turn, run } = options;
-  let text = '';
+  const scrub = options.scrub !== false;
+  const clean = (text: string): string => (scrub ? scrubText(text) : text);
+  let sent = '';
   let activity: string | null = null;
   let ended = false;
-  for (const frame of frames) {
+  for (const [index, frame] of frames.entries()) {
     if (ended) break;
     if (events.length === 0) {
       const speaker = options.speaker ?? { kind: 'agent', name: 'Assistant' };
       events.push({ type: 'turn.started', at: frame.at, turn: { id: turn, run, speaker } });
     }
-    if (frame.text !== text) {
-      const appended = frame.text.startsWith(text) && text !== '';
+    const last = index === frames.length - 1 || (frame.state !== undefined && frame.state !== 'streaming');
+    const whole = clean(frame.text);
+    const shown = !scrub || last ? whole : clean(settledPart(frame.text));
+    if (shown !== sent && (shown !== '' || last)) {
+      const appended = shown.startsWith(sent) && sent !== '';
       events.push({
         type: 'turn.text',
         at: frame.at,
         turn,
-        text: appended ? frame.text.slice(text.length) : frame.text,
+        text: appended ? shown.slice(sent.length) : shown,
         mode: appended ? 'append' : 'replace',
       });
-      text = frame.text;
+      sent = shown;
     }
-    const next = frame.activity ?? null;
+    const next = frame.activity === undefined ? null : clean(frame.activity);
     if (next !== activity) {
       events.push({ type: 'turn.activity', at: frame.at, turn, activity: next });
       activity = next;
@@ -49,5 +59,5 @@ export function fromSnapshots(frames: SnapshotFrame[], options: SnapshotOptions)
       ended = true;
     }
   }
-  return options.scrub === false ? events : scrubJson(events);
+  return events;
 }

@@ -20,8 +20,20 @@ terminal. So every Acta reader scrubs what it returns, and `acta record` always 
 | Credentials in a URL                                              | `[secret]`                       |
 | The value after `Bearer` or `Basic`                               | `[secret]`                       |
 
-Paths inside web addresses are left alone. Tool results and tool inputs are left out of a record unless a reader is
-given `details`, and then they are scrubbed like everything else.
+Paths inside web addresses are left alone.
+
+## What a record keeps without details
+
+Tool results are left out of a record unless a reader is given `details`, and then the first 40 lines of each are kept,
+scrubbed like everything else. Scrubbed, but always kept:
+
+- every message's text, the person's and the agent's;
+- each step's label, which a reader writes from the tool's input: a command's first line, a file's path, a search
+  pattern, an address;
+- the full text of each Markdown file the agent wrote or edited, and for an edit, the file before it;
+- a plan offered for approval, the person's answers to an agent's questions, and each sub-agent's instructions.
+
+Thinking keeps only how long it took.
 
 A library reader takes `{ scrub: false }` for a local look at what it read. `acta record` has no such option.
 

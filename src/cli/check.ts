@@ -41,13 +41,38 @@ function changedPaths(before: unknown, after: unknown, path: string, found: stri
   }
 }
 
+const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+function badTimes(value: unknown): Problem[] {
+  const events = (value as { events?: unknown } | null)?.events;
+  if (!Array.isArray(events)) return [];
+  return events.flatMap((event, at) => {
+    const time = (event as { at?: unknown } | null)?.at;
+    return typeof time === 'string' && TIME.test(time) && !Number.isNaN(Date.parse(time))
+      ? []
+      : [{ path: `/events/${at}/at`, message: 'is not a date and time such as 2026-01-15T12:00:00Z' }];
+  });
+}
+
+const NO_SOURCE: Problem = {
+  path: '/source',
+  message: 'is missing: a record names its source, such as {"kind":"hand"}',
+};
+
 export function check(value: unknown): Checked {
   const problems: Problem[] = [];
   const valid = validator();
   if (!valid(value)) {
-    for (const error of valid.errors ?? [])
-      problems.push({ path: error.instancePath || '/', message: error.message ?? 'is not valid' });
+    for (const error of valid.errors ?? []) {
+      const missing = error.keyword === 'required' && error.params.missingProperty === 'source';
+      problems.push(
+        missing && error.instancePath === ''
+          ? NO_SOURCE
+          : { path: error.instancePath || '/', message: error.message ?? 'is not valid' },
+      );
+    }
   }
+  problems.push(...badTimes(value));
   const scrubbed: string[] = [];
   changedPaths(value, scrubJson(value), '', scrubbed);
   for (const path of scrubbed)
@@ -64,11 +89,6 @@ export function check(value: unknown): Checked {
         });
     }
   }
-  if (value && typeof value === 'object' && !('source' in value))
-    problems.push({
-      path: '/source',
-      message: 'is missing: a record names its source, such as {"kind":"hand"}',
-    });
   return { ok: problems.length === 0, problems: dedupe(problems) };
 }
 

@@ -325,5 +325,9 @@ describe('what Acta adds to the transcript reader', () => {
       session: 'session-1',
     });
     expect(fromClaudeCode([line({ entrypoint: 'cli' })]).source.kind).toBe('claude-code');
+    const reader = claudeCodeReader();
+    expect(reader.source).toEqual({ kind: 'claude-code' });
+    reader.read(line({ entrypoint: 'sdk-py' }));
+    expect(reader.source).toEqual({ kind: 'agent-sdk', version: '2.1.0', session: 'session-1' });
   });
 });
