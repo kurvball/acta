@@ -64,6 +64,12 @@ export const COMMANDS: Command[] = [
     says: 'Reads OpenTelemetry spans, OTLP/JSON, and prints a record of the run, scrubbed. Spans Acta wrote come back whole; spans another tool wrote are read by the GenAI conventions.',
     options: [{ flag: '--compact', says: 'Prints the JSON on one line.' }],
   },
+  {
+    name: 'mcp',
+    args: '',
+    says: "Serves check, canonical, record and otel as MCP tools on stdio, for an agent's client to start. Each tool answers with the JSON its command prints, and the acta skill teaches the loop.",
+    options: [],
+  },
   { name: 'help', args: '', says: 'Prints how to use the command.', options: [] },
   { name: '--version', args: '', says: "Prints Acta's version.", options: [] },
 ];

@@ -7,6 +7,7 @@ import { fromOtlp } from '../otel/import.ts';
 import type { Otlp } from '../otel/otlp.ts';
 import type { RunRecord } from '../record/events.ts';
 import { check } from './check.ts';
+import { serve } from './mcp.ts';
 import { record, summary } from './record.ts';
 import { usage } from './usage.ts';
 
@@ -131,6 +132,8 @@ export function main(args: string[]): Said {
   if (command === 'check') return checkCommand(rest);
   if (command === 'canonical') return canonicalCommand(rest);
   if (command === 'otel') return otelCommand(rest);
+  if (command === 'mcp')
+    return { code: 2, out: '', err: 'acta mcp serves MCP on stdio: an MCP client starts it.\n' };
   return { code: 2, out: '', err: `acta has no command “${command}”.\n\n${USAGE}\n` };
 }
 
@@ -139,8 +142,11 @@ if (
   existsSync(process.argv[1]) &&
   realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const said = main(process.argv.slice(2));
-  process.stdout.write(said.out);
-  process.stderr.write(said.err);
-  process.exitCode = said.code;
+  if (process.argv[2] === 'mcp' && process.argv.length === 3) serve(version(), main);
+  else {
+    const said = main(process.argv.slice(2));
+    process.stdout.write(said.out);
+    process.stderr.write(said.err);
+    process.exitCode = said.code;
+  }
 }
