@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "source": {
+    "kind": "agent-sdk",
+    "version": "2.1.0",
+    "session": "s1"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "at": "2026-01-15T12:00:01.000Z",
+      "run": {
+        "id": "s1",
+        "title": "Agent SDK session",
+        "model": "claude-opus-5-5",
+        "cwd": "~/shop"
+      }
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:01.000Z",
+      "turn": {
+        "id": "s1:1",
+        "run": "s1",
+        "speaker": {
+          "kind": "person",
+          "name": "You"
+        },
+        "attachments": []
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:01.000Z",
+      "turn": "s1:1",
+      "text": "Tidy the shop folder",
+      "mode": "replace"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:01.000Z",
+      "turn": "s1:1",
+      "state": "done"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": {
+        "id": "s1:u2",
+        "run": "s1",
+        "speaker": {
+          "kind": "agent",
+          "name": "Claude"
+        }
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "s1:u2",
+      "text": "Let me plan.",
+      "mode": "append",
+      "response": 1
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:02.000Z",
+      "turn": "s1:u2",
+      "step": {
+        "id": "call-todo",
+        "kind": "note",
+        "label": "Updated the to-do list",
+        "tool": {
+          "name": "TodoWrite",
+          "call": "call-todo"
+        },
+        "slot": {
+          "response": 1,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "todo.set",
+      "at": "2026-01-15T12:00:02.000Z",
+      "run": "s1",
+      "turn": "s1:u2",
+      "items": [
+        {
+          "text": "Read the notes",
+          "state": "working",
+          "doing": "Reading the notes"
+        },
+        {
+          "text": "Remove old logs",
+          "state": "pending",
+          "doing": "Removing old logs"
+        }
+      ]
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:03.000Z",
+      "step": "call-todo",
+      "state": "ok"
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:04.000Z",
+      "turn": "s1:u2",
+      "step": {
+        "id": "call-rm",
+        "kind": "command",
+        "label": "Ran rm -rf logs",
+        "tool": {
+          "name": "Bash",
+          "call": "call-rm"
+        },
+        "slot": {
+          "response": 2,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "ask.opened",
+      "at": "2026-01-15T12:00:05.000Z",
+      "ask": {
+        "id": "req-1",
+        "run": "s1",
+        "step": "call-rm",
+        "from": "Claude",
+        "says": "Allow this? Ran rm -rf logs",
+        "choices": [
+          {
+            "id": "allow",
+            "label": "Allow",
+            "intent": "approve"
+          },
+          {
+            "id": "deny",
+            "label": "Deny",
+            "intent": "decline"
+          }
+        ],
+        "waiting": "blocked",
+        "kind": "permission",
+        "tool": "Bash",
+        "why": "It removes files",
+        "suggestions": [
+          {
+            "type": "addRules",
+            "rules": [
+              {
+                "toolName": "Bash"
+              }
+            ],
+            "behavior": "allow",
+            "destination": "session"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ask.closed",
+      "at": "2026-01-15T12:00:06.000Z",
+      "ask": "req-1",
+      "state": "answered",
+      "answer": {
+        "choice": "deny",
+        "by": "You",
+        "text": "Keep the logs"
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:06.000Z",
+      "step": "call-rm",
+      "state": "refused"
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:07.000Z",
+      "turn": "s1:u2",
+      "step": {
+        "id": "call-curl",
+        "kind": "command",
+        "label": "Ran curl example.com",
+        "tool": {
+          "name": "Bash",
+          "call": "call-curl"
+        },
+        "slot": {
+          "response": 3,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:08.000Z",
+      "step": "call-curl",
+      "state": "refused",
+      "reason": "rule"
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:09.000Z",
+      "turn": "s1:u2",
+      "step": {
+        "id": "call-ask",
+        "kind": "note",
+        "label": "Asked you a question",
+        "tool": {
+          "name": "AskUserQuestion",
+          "call": "call-ask"
+        },
+        "slot": {
+          "response": 4,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "ask.opened",
+      "at": "2026-01-15T12:00:09.000Z",
+      "ask": {
+        "id": "call-ask:1",
+        "run": "s1",
+        "step": "call-ask",
+        "from": "Claude",
+        "says": "Which logs go?",
+        "choices": [
+          {
+            "id": "1",
+            "label": "Old"
+          },
+          {
+            "id": "2",
+            "label": "All"
+          }
+        ],
+        "other": true,
+        "waiting": "blocked",
+        "kind": "question"
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:10.000Z",
+      "step": "call-ask",
+      "state": "ok"
+    },
+    {
+      "type": "ask.closed",
+      "at": "2026-01-15T12:00:10.000Z",
+      "ask": "call-ask:1",
+      "state": "answered",
+      "answer": {
+        "choice": "1",
+        "by": "You"
+      }
+    },
+    {
+      "type": "checkpoint",
+      "at": "2026-01-15T12:00:11.000Z",
+      "run": "s1",
+      "id": "cp-1",
+      "files": [
+        "logs/old.log"
+      ]
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:00:12.000Z",
+      "turn": "s1:u2",
+      "step": {
+        "id": "call-task",
+        "kind": "tool",
+        "label": "Asked a sub-agent: Check the notes",
+        "run": "s1/call-task",
+        "tool": {
+          "name": "Task",
+          "call": "call-task"
+        },
+        "slot": {
+          "response": 5,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "run.started",
+      "at": "2026-01-15T12:00:12.000Z",
+      "run": {
+        "id": "s1/call-task",
+        "title": "Check the notes",
+        "parent": "s1",
+        "fork": {
+          "reason": "Check the notes",
+          "step": "call-task",
+          "group": "s1:m5"
+        },
+        "join": {
+          "into": "s1",
+          "quorum": "all"
+        },
+        "cwd": "~/shop"
+      }
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:12.000Z",
+      "turn": {
+        "id": "s1/call-task:u12",
+        "run": "s1/call-task",
+        "speaker": {
+          "kind": "agent",
+          "name": "Claude"
+        },
+        "attachments": []
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:12.000Z",
+      "turn": "s1/call-task:u12",
+      "text": "Read notes.md",
+      "mode": "replace"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:12.000Z",
+      "turn": "s1/call-task:u12",
+      "state": "done"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:00:13.000Z",
+      "turn": {
+        "id": "s1/call-task:u13",
+        "run": "s1/call-task",
+        "speaker": {
+          "kind": "agent",
+          "name": "Explore"
+        }
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:13.000Z",
+      "turn": "s1/call-task:u13",
+      "text": "The notes are fine.",
+      "mode": "append",
+      "response": 1
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:00:13.000Z",
+      "turn": "s1/call-task:u13",
+      "response": 1,
+      "id": "m6",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "usage": {
+        "input": 10,
+        "output": 5
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:00:14.000Z",
+      "step": "call-task",
+      "state": "ok"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:14.000Z",
+      "turn": "s1/call-task:u13",
+      "state": "done"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:00:14.000Z",
+      "run": "s1/call-task",
+      "state": "done"
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:00:15.000Z",
+      "turn": "s1:u2",
+      "text": "\n\nDone: the old logs stay.",
+      "mode": "append",
+      "response": 6
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:00:15.000Z",
+      "turn": "s1:u2",
+      "response": 6,
+      "id": "m7",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "usage": {
+        "input": 10,
+        "output": 5
+      }
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:00:16.000Z",
+      "turn": "s1:u2",
+      "state": "done"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:00:16.000Z",
+      "run": "s1",
+      "state": "done"
+    },
+    {
+      "type": "checkpoint.restored",
+      "at": "2026-01-15T12:00:17.000Z",
+      "run": "s1",
+      "checkpoint": "cp-1"
+    }
+  ]
+}
