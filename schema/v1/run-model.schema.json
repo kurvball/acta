@@ -1,0 +1,674 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://acta.kurvball.ca/schema/v1/run-model.schema.json",
+  "title": "Acta run model",
+  "description": "A record folded into its state at one moment: the runs, their turns and steps, the asks and the documents.",
+  "type": "object",
+  "properties": {
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Run"
+      }
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Turn"
+      }
+    },
+    "asks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ask"
+      }
+    },
+    "docs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Doc"
+      }
+    }
+  },
+  "required": [
+    "runs",
+    "turns",
+    "asks",
+    "docs"
+  ],
+  "$defs": {
+    "RunState": {
+      "type": "string",
+      "enum": [
+        "working",
+        "waiting",
+        "done",
+        "failed",
+        "stopped"
+      ]
+    },
+    "Run": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activity": {
+          "type": "string"
+        },
+        "fork": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string",
+              "minLength": 1
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "reason"
+          ]
+        },
+        "join": {
+          "type": "object",
+          "properties": {
+            "into": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quorum": {
+              "type": "string",
+              "enum": [
+                "all",
+                "each",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "into",
+            "quorum"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "told": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "hash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "hash"
+              ]
+            },
+            "rendering": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "role",
+            "rendering",
+            "target"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/RunState"
+        },
+        "started": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "state",
+        "started"
+      ]
+    },
+    "Speaker": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "agent",
+            "teammate",
+            "system"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ]
+    },
+    "Attachment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "file",
+            "image",
+            "text"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "think",
+            "read",
+            "edit",
+            "search",
+            "command",
+            "web",
+            "tool",
+            "note"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "ok",
+            "failed",
+            "refused"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "started": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "state",
+        "started"
+      ]
+    },
+    "Turn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "speaker": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "text": {
+          "type": "string"
+        },
+        "activity": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "streaming",
+            "done",
+            "stopped",
+            "failed"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Attachment"
+          }
+        },
+        "started": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "run",
+        "speaker",
+        "text",
+        "state",
+        "steps",
+        "attachments",
+        "started"
+      ]
+    },
+    "Choice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "decline"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "Answer": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "by",
+        "at"
+      ]
+    },
+    "Ask": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": "string"
+        },
+        "says": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "other": {
+          "type": "boolean"
+        },
+        "risk": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "waiting": {
+          "type": "string",
+          "enum": [
+            "blocked",
+            "going-ahead",
+            "your-call"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "answered",
+            "withdrawn"
+          ]
+        },
+        "asked": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "answer": {
+          "$ref": "#/$defs/Answer"
+        }
+      },
+      "required": [
+        "id",
+        "run",
+        "from",
+        "says",
+        "choices",
+        "waiting",
+        "state",
+        "asked"
+      ]
+    },
+    "FileEntry": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "changed",
+            "removed",
+            "read"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "change"
+      ]
+    },
+    "Block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "callout"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "note",
+                "tip",
+                "important",
+                "warning",
+                "caution"
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "tone",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "quote"
+            },
+            "text": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "figure"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "src": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "alt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "files"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FileEntry"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "files"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "code"
+            },
+            "code": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ]
+        }
+      ]
+    },
+    "Section": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "heading": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "writing",
+            "ready",
+            "changed"
+          ]
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "before": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "heading",
+        "blocks"
+      ]
+    },
+    "Doc": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "writing",
+            "ready"
+          ]
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Section"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sections"
+      ]
+    }
+  }
+}
