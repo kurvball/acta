@@ -1,5 +1,6 @@
 name: A record as OpenTelemetry spans, as acta otel export prints them
 describe: The synthetic Agent SDK run as OTLP/JSON, without content. The span ids are derived from the record, so they are kept, and a span that moves shows. A tracing tool reads these spans by the GenAI conventions, so a change here changes what it shows.
+contract: true
 covers: ['src/otel/export.ts', 'src/otel/bare.ts', 'src/otel/otlp.ts', 'src/cli/acta.ts']
 run: node src/cli/acta.ts otel export schema/v1/samples/record-agent-sdk.json --compact > "{{output}}/spans.json"
 output:
