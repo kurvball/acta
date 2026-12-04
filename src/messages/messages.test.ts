@@ -317,4 +317,13 @@ describe('the Messages API reader', () => {
     const people = replay(events).turns.filter((turn) => turn.speaker.kind === 'person');
     expect(people.map((turn) => turn.text)).toEqual(['One', 'Two']);
   });
+
+  it('writes the role a conversation’s agent was told', () => {
+    const told = {
+      role: { id: 'helper', version: 1, hash: 'c'.repeat(64) },
+      rendering: 'd'.repeat(64),
+      target: 'messages',
+    };
+    expect(replay(fromMessages(exchanges, { told })).runs[0]?.told).toEqual(told);
+  });
 });

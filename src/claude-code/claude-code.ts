@@ -15,9 +15,7 @@ import {
 } from './tools.ts';
 import {
   EXIT,
-  firstModel,
   formatElapsed,
-  lastTitle,
   fileName,
   filesOf,
   INTERRUPTED,
@@ -27,12 +25,14 @@ import {
   STOP_REASONS,
   usageOf,
 } from './lines.ts';
-import type { RunEvent, RunRecord, Source } from '../record/events.ts';
+import type { RunEvent, Source } from '../record/events.ts';
 import { scrubJson } from '../scrub/scrub.ts';
 import { docFromMarkdown } from '../markdown/markdown.ts';
 import { closeAsks, openAsks, type Asking, type Pending } from './asks.ts';
 import { systemReader, type Inside } from './system.ts';
-import type { Attachment, Doc, Quorum, RunState, Slot, StepState } from '../record/model.ts';
+import type { Attachment, Doc, Quorum, RunState, Slot, Speaker, StepState, Told } from '../record/model.ts';
+import type { Readable } from '../record/reduce.ts';
+import { resumeFrom } from './resume.ts';
 
 export interface ClaudeCodeOptions {
   run?: string;
@@ -45,6 +45,11 @@ export interface ClaudeCodeOptions {
   scrub?: boolean;
   subagents?: Record<string, unknown[]>;
   partial?: boolean;
+  told?: Told;
+}
+
+export interface Resumable extends ClaudeCodeOptions {
+  resume?: Readable;
 }
 
 export interface ClaudeCodeReader {
@@ -66,23 +71,26 @@ interface Place {
 }
 
 export function readerCore(
-  options: ClaudeCodeOptions,
+  options: Resumable,
   mode: 'transcript' | 'stream' = 'transcript',
 ): { reader: ClaudeCodeReader; inside: Inside } {
   const agent = options.agent ?? 'Claude';
-  let run = options.run ?? '';
-  let at = options.started ?? '1970-01-01T00:00:00.000Z';
-  let started = false;
-  let idle = false;
+  const resumed = options.resume ? resumeFrom(options.resume) : null;
+  let run = resumed?.run ?? options.run ?? '';
+  let at = options.started ?? resumed?.at ?? '1970-01-01T00:00:00.000Z';
+  let started = resumed !== null;
+  let idle = resumed?.idle ?? false;
+  let closing = resumed !== null;
   const childStates = new Map<string, RunState>();
   const background = new Set<string>();
   const unanswered = new Set<string>();
-  let count = 0;
+  let count = resumed?.count ?? 0;
+  const reported = new Map<string, string>();
   const places = new Map<string, Place>();
   const pending = new Map<string, Pending>();
   const docs = new Map<string, Doc>();
   const children = new Map<string, string>();
-  const source: Source = { kind: mode === 'stream' ? 'agent-sdk' : 'claude-code' };
+  const source: Source = { kind: mode === 'stream' ? 'agent-sdk' : 'claude-code', ...resumed?.source };
   let out: RunEvent[] = [];
   const heard = new Set<string>();
   const refusals = new Map<string, string>();
@@ -134,6 +142,7 @@ export function readerCore(
         title: options.title ?? (mode === 'stream' ? 'Agent SDK session' : 'Claude Code session'),
         ...(name && { model: name }),
         ...(cwd && { cwd }),
+        ...(options.told && { told: options.told }),
       },
     });
     later(held.splice(0));
@@ -142,10 +151,12 @@ export function readerCore(
     const place = placeOf(owner);
     if (place.turn === null) return;
     emit({ type: 'turn.ended', at, turn: place.turn, state, ...(reason && { reason }) });
+    for (const id of reported.keys()) if (id.startsWith(`${place.turn}:`)) reported.delete(id);
     place.turn = null;
     place.hasText = false;
     place.responses = new Map();
   };
+  if (resumed?.cwd) placeOf(run).cwd = resumed.cwd;
   const asking: Asking = {
     emit,
     at: () => at,
@@ -333,7 +344,9 @@ export function readerCore(
     const place = placeOf(owner);
     const usage = usageOf(message);
     const finish = text(message.stop_reason);
-    if (place.turn !== null && (usage || finish)) {
+    const call = JSON.stringify([usage, finish, text(message.model)]);
+    if (place.turn !== null && (usage || finish) && reported.get(`${place.turn}:${key}`) !== call) {
+      reported.set(`${place.turn}:${key}`, call);
       const model = text(message.model);
       emit({
         type: 'turn.usage',
@@ -351,7 +364,13 @@ export function readerCore(
     }
   };
 
-  const personTurn = (owner: string, said: string, key: string, given: Omit<Attachment, 'id'>[]) => {
+  const personTurn = (
+    owner: string,
+    words: string,
+    key: string,
+    given: Omit<Attachment, 'id'>[],
+    from?: Speaker,
+  ) => {
     endTurn(owner, 'done');
     count += 1;
     const id = `${owner}:${key || count}`;
@@ -360,11 +379,12 @@ export function readerCore(
       id: `${id}:${each.kind}:${i + 1}`,
     }));
     const speaker =
-      owner === run
+      from ??
+      (owner === run
         ? { kind: 'person' as const, name: placeOf(owner).lead }
-        : { kind: 'agent' as const, name: placeOf(owner).lead };
+        : { kind: 'agent' as const, name: placeOf(owner).lead });
     emit({ type: 'turn.started', at, turn: { id, run: owner, speaker, attachments } });
-    emit({ type: 'turn.text', at, turn: id, text: said, mode: 'replace' });
+    emit({ type: 'turn.text', at, turn: id, text: words, mode: 'replace' });
     emit({ type: 'turn.ended', at, turn: id, state: 'done' });
   };
 
@@ -388,6 +408,12 @@ export function readerCore(
     if (event.type !== 'content_block_delta' || delta?.type !== 'text_delta' || !text(delta.text)) return;
     const turn = agentTurn(owner, streamKeys.get(owner) || `${count + 1}`);
     emit({ type: 'turn.text', at, turn, text: text(delta.text), mode: 'append', partial: true });
+  };
+
+  const close = () => {
+    if (!closing || !resumed) return;
+    closing = false;
+    for (const event of resumed.closings(at)) emit(event);
   };
 
   const wake = () => {
@@ -418,6 +444,7 @@ export function readerCore(
     collect(given, act) {
       out = [];
       if (given) at = given;
+      close();
       act();
       return options.scrub === false ? out : scrubJson(out);
     },
@@ -456,6 +483,7 @@ export function readerCore(
     }
     if (typeof line.timestamp === 'string') at = line.timestamp;
     else if (given) at = given;
+    close();
     const parentTool = text(line.parent_tool_use_id);
     const inline = parentTool ? pending.get(parentTool)?.child : undefined;
     if (line.isMeta === true || line.isCompactSummary === true) return out;
@@ -471,6 +499,8 @@ export function readerCore(
     )
       return out;
     if (owner === null && !inline && (line.type === 'assistant' || line.type === 'user')) wake();
+    if (line.type === 'system' && text(line.subtype) === 'init' && started && text(line.cwd))
+      placeOf(run).cwd = text(line.cwd);
     if (line.type === 'system' && text(line.subtype) === 'init') start(line, text(line.model) || undefined);
     else if (line.type === 'system' && started) system(line, owner ?? inline ?? run);
     if (line.type === 'stream_event' && options.partial) partialText(owner ?? inline ?? run, line);
@@ -526,6 +556,7 @@ export function readerCore(
     end(given) {
       out = [];
       if (given) at = given;
+      close();
       if (!started) return out;
       for (const queued of waiting.values()) later(queued);
       waiting.clear();
@@ -551,39 +582,4 @@ export function readerCore(
 
 export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeReader {
   return readerCore(options).reader;
-}
-
-const timeOf = (event: RunEvent): number => Date.parse(event.at);
-
-export function fromClaudeCode(lines: unknown[], options: ClaudeCodeOptions = {}): RunRecord {
-  const model = options.model ?? firstModel(lines);
-  const title = options.title ?? lastTitle(lines);
-  const reader = claudeCodeReader({
-    ...options,
-    scrub: false,
-    ...(model && { model }),
-    ...(title && { title }),
-  });
-  const events = lines.flatMap((line) => reader.read(line));
-  const last = lines.map((line) => text(record(line)?.timestamp)).findLast((time) => time !== '');
-  const folders = new Map<string, string>();
-  for (const [child, agentId] of reader.children) {
-    const own = options.subagents?.[agentId] ?? [];
-    const cwd = own.map((line) => text(record(line)?.cwd)).find((each) => each !== '');
-    if (cwd) folders.set(child, cwd);
-    for (const line of own) events.push(...reader.readAs(child, line));
-    if (own.length > 0) events.push(...reader.close(child));
-  }
-  events.push(...reader.end(last));
-  const ordered = events
-    .map((event) =>
-      event.type === 'run.started' && folders.has(event.run.id)
-        ? { ...event, run: { ...event.run, cwd: folders.get(event.run.id)! } }
-        : event,
-    )
-    .map((event, order) => ({ event, order }))
-    .sort((a, b) => timeOf(a.event) - timeOf(b.event) || a.order - b.order)
-    .map(({ event }) => event);
-  const made: RunRecord = { version: 1, source: reader.source, ...(title && { title }), events: ordered };
-  return options.scrub === false ? made : scrubJson(made);
 }

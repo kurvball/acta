@@ -21,7 +21,7 @@ const llmsTxt = starlightLlmsTxt({
     { label: 'Do', paths: ['guides/**'], description: 'guides for one task each' },
     {
       label: 'Look up',
-      paths: ['reference/**', 'changelog'],
+      paths: ['reference/**', 'upgrade/**', 'changelog'],
       description:
         'the CLI, the JSON contract, the library API, the canonical algorithm, the OpenTelemetry mapping, versions and the changelog',
     },
@@ -86,6 +86,7 @@ export default defineConfig({
                 { label: 'Versions and releases', link: '/reference/versioning/' },
               ],
             },
+            { label: 'Upgrade guides', items: [{ label: 'Upgrade to 1.0', link: '/upgrade/v1/' }] },
             { label: 'Changelog', link: '/changelog/' },
           ],
         },

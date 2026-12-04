@@ -1,9 +1,9 @@
-import { readerCore, type ClaudeCodeOptions } from '../claude-code/claude-code.ts';
+import { readerCore, type Resumable } from '../claude-code/claude-code.ts';
 import { stepLabelOf } from '../claude-code/tools.ts';
 import type { RunEvent, Source } from '../record/events.ts';
-import type { AttachmentKind } from '../record/model.ts';
+import type { AttachmentKind, Speaker } from '../record/model.ts';
 
-export type AgentSdkOptions = Omit<ClaudeCodeOptions, 'subagents'>;
+export type AgentSdkOptions = Omit<Resumable, 'subagents'>;
 
 export interface PermissionRequest {
   id: string;
@@ -47,9 +47,15 @@ export interface Attached {
   kind: AttachmentKind;
 }
 
+export interface PromptOptions {
+  attachments?: Attached[];
+  at?: string;
+  speaker?: Speaker;
+}
+
 export interface AgentSdkReader {
   read(message: unknown, at?: string): RunEvent[];
-  prompt(text: string, attachments?: Attached[], at?: string): RunEvent[];
+  prompt(text: string, attachments?: Attached[] | PromptOptions, at?: string): RunEvent[];
   asked(request: PermissionRequest | InputRequest, at?: string): RunEvent[];
   answered(id: string, answer: PermissionAnswer | InputAnswer, at?: string): RunEvent[];
   checkpoint(id: string, files?: string[], at?: string): RunEvent[];
@@ -172,11 +178,17 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
 
   return {
     read: (message, at) => reader.read(message, at),
-    prompt: (said, attachments = [], at) =>
-      inside.collect(at, () => {
+    prompt: (said, more = [], at) => {
+      const given: PromptOptions = Array.isArray(more)
+        ? { attachments: more, ...(at && { at }) }
+        : { ...more, ...(at && !more.at && { at }) };
+      return inside.collect(given.at, () => {
         inside.wake();
-        inside.onStart(() => inside.personTurn(inside.root(), said, '', attachments));
-      }),
+        inside.onStart(() =>
+          inside.personTurn(inside.root(), said, '', given.attachments ?? [], given.speaker),
+        );
+      });
+    },
     asked: (request, at) => inside.collect(at, () => inside.onStart(() => askFor(request))),
     answered: (id, given, at) => inside.collect(at, () => answer(id, given)),
     checkpoint: (id, files, at) =>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validRecord, errorsOf } from '../../test/schema.ts';
 import { replay } from '../record/reduce.ts';
 import { agentSdkReader } from './agent-sdk.ts';
-import { at, call, session, init, said, recorded, tidy } from '../../test/records/agent-sdk.ts';
+import { at, call, session, init, said, recorded, tidy, usage } from '../../test/records/agent-sdk.ts';
 
 describe('the Agent SDK stream reader', () => {
   it('writes a valid record that names the stream as its source', () => {
@@ -196,5 +196,114 @@ describe('the Agent SDK stream reader', () => {
     expect(model.turns[0]).toMatchObject({ started: at(0), text: 'Go' });
     expect(model.turns.map((turn) => turn.text)).toEqual(['Go', 'Going']);
     expect(model.asks[0]?.says).toBe('Sign in\nhttps://example.com/login');
+  });
+
+  it('writes the role a run was told, and a prompt’s own speaker', () => {
+    const told = {
+      role: { id: 'builder', version: 2, hash: 'a'.repeat(64) },
+      rendering: 'b'.repeat(64),
+      target: 'agent-sdk',
+    };
+    const reader = agentSdkReader({ told });
+    const events = [
+      reader.prompt('Start the next item', { speaker: { kind: 'system', name: 'Host' }, at: at(0) }),
+      reader.read(init, at(1)),
+    ].flat();
+    const model = replay(events);
+    expect(model.runs[0]?.told).toEqual(told);
+    expect(model.turns[0]).toMatchObject({
+      speaker: { kind: 'system', name: 'Host' },
+      text: 'Start the next item',
+    });
+  });
+
+  it('writes one usage per response, however many content blocks it streams', () => {
+    const block = (text: string) =>
+      said('m1', [{ type: 'text', text }], {
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 10, output_tokens: 5 },
+      });
+    const record = recorded((reader) => [
+      reader.read(init, at(1)),
+      reader.read(block('One.'), at(2)),
+      reader.read(block('Two.'), at(3)),
+    ]);
+    expect(record.events.filter((event) => event.type === 'turn.usage')).toHaveLength(1);
+  });
+
+  it('resumes a record after a restart: one run, what was cut off ended, and new turns that don’t collide', () => {
+    const first = agentSdkReader();
+    const before = [
+      first.prompt('Tidy the shop folder', [], at(0)),
+      first.read(init, at(1)),
+      first.read(said('m1', [call('call-ls', 'Bash', { command: 'ls' })]), at(2)),
+    ].flat();
+    const record = { version: 1 as const, source: first.source, events: before };
+    const second = agentSdkReader({ resume: record });
+    const after = [
+      second.prompt('Go on', [], at(5)),
+      second.read(init, at(6)),
+      second.read(said('m2', [{ type: 'text', text: 'Done.' }], { stop_reason: 'end_turn', usage }), at(7)),
+      second.read({ ...session, type: 'result', subtype: 'success', is_error: false }, at(8)),
+    ].flat();
+    const whole = { ...record, events: [...before, ...after] };
+    expect(validRecord(whole), errorsOf(validRecord)).toBe(true);
+    expect(whole.events.filter((event) => event.type === 'run.started')).toHaveLength(1);
+    const model = replay(whole);
+    expect(model.turns.map((turn) => [turn.speaker.kind, turn.state, turn.reason ?? ''])).toEqual([
+      ['person', 'done', ''],
+      ['agent', 'stopped', 'host-restarted'],
+      ['person', 'done', ''],
+      ['agent', 'done', ''],
+    ]);
+    expect(model.turns[1]!.steps[0]).toMatchObject({ state: 'failed', reason: 'host-restarted' });
+    expect(new Set(model.turns.map((turn) => turn.id)).size).toBe(4);
+    expect(model.runs[0]).toMatchObject({ state: 'done' });
+    expect(second.source).toEqual(first.source);
+  });
+
+  it('resumes at the record’s own time, keeps its folder, and ends what was cut off when it only ends', () => {
+    const first = agentSdkReader({ details: true });
+    const before = [
+      first.prompt('Tidy the shop folder', [], at(0)),
+      first.read(init, at(1)),
+      first.read(said('m1', [call('call-read', 'Read', { file_path: '/home/robin/shop/notes.md' })]), at(2)),
+    ].flat();
+    const record = { version: 1 as const, source: first.source, events: before };
+    const later = agentSdkReader({ resume: record });
+    const after = [
+      later.prompt('Go on'),
+      later.read(init),
+      later.read(said('m2', [call('call-again', 'Read', { file_path: '/home/robin/shop/notes.md' })])),
+    ].flat();
+    expect(after.every((event) => event.at === at(2))).toBe(true);
+    const step = after.find((event) => event.type === 'step.started');
+    expect(step?.type === 'step.started' && step.step.label).toBe('Read notes.md');
+    const ended = agentSdkReader({ resume: record }).end(at(9));
+    expect(ended.map((event) => [event.type, 'reason' in event ? event.reason : ''])).toEqual([
+      ['step.ended', 'host-restarted'],
+      ['turn.ended', 'host-restarted'],
+      ['run.state', 'host-restarted'],
+    ]);
+  });
+
+  it('numbers a resumed reader’s prompts after the highest the record holds', () => {
+    const at0 = at(0);
+    const record = {
+      version: 1 as const,
+      source: { kind: 'agent-sdk' },
+      events: [
+        { type: 'run.started' as const, at: at0, run: { id: 's1', title: 'Work' } },
+        {
+          type: 'turn.started' as const,
+          at: at0,
+          turn: { id: 's1:7', run: 's1', speaker: { kind: 'person' as const, name: 'You' } },
+        },
+        { type: 'turn.ended' as const, at: at0, turn: 's1:7', state: 'done' as const },
+      ],
+    };
+    const events = agentSdkReader({ resume: record }).prompt('Next', [], at(1));
+    const started = events.find((event) => event.type === 'turn.started');
+    expect(started?.type === 'turn.started' && started.turn.id).toBe('s1:8');
   });
 });
