@@ -16,7 +16,7 @@ A Claude Code transcript becomes a record with one command, and the record is ch
 ```console title="Terminal"
 $ pnpm exec acta record session.jsonl > session.json
 Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.
-Scrubbed 0 home paths, 0 email addresses and 0 secrets.
+Scrubbed 3 home paths, 0 email addresses and 0 secrets.
 $ pnpm exec acta check session.json
 session.json passes: the schema takes it, and scrubbing changes nothing.
 ```

@@ -11,7 +11,7 @@ it by default. Acta runs nothing itself: no agent loop, no model call, no fetch.
 ```console title="Terminal"
 $ pnpm exec acta record session.jsonl > session.json
 Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.
-Scrubbed 0 home paths, 0 email addresses and 0 secrets.
+Scrubbed 3 home paths, 0 email addresses and 0 secrets.
 $ pnpm exec acta check session.json
 session.json passes: the schema takes it, and scrubbing changes nothing.
 ```
