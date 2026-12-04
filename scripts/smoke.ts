@@ -33,6 +33,7 @@ const FILES = [
   'dist/claude-code/index.js',
   'dist/agent-sdk/index.js',
   'dist/messages/index.js',
+  'dist/otel/index.js',
   'dist/snapshots/index.js',
   'dist/markdown/index.js',
   'dist/cli/acta.js',
@@ -53,6 +54,8 @@ const IMPORTS = [
   "import { fromSnapshots } from '@kurvball/acta/snapshots';",
   "import { agentSdkReader } from '@kurvball/acta/agent-sdk';",
   "import { fromMessages } from '@kurvball/acta/messages';",
+  "import { fromOtlp, toOtlp } from '@kurvball/acta/otel';",
+  "if (fromOtlp(toOtlp({ version: 1, source: { kind: 'hand' }, events: [] })).source.kind !== 'otel') process.exit(1);",
   "if (agentSdkReader().source.kind !== 'agent-sdk' || fromMessages([]).source.kind !== 'messages') process.exit(1);",
   "import { docFromMarkdown } from '@kurvball/acta/markdown';",
   "if (typeof fromClaudeCode !== 'function' || typeof fromSnapshots !== 'function' || typeof docFromMarkdown !== 'function') process.exit(1);",
@@ -109,12 +112,22 @@ function smoke(): void {
       runs: { id: string }[];
     };
     assert.equal(form.version, 1);
+    const spans = JSON.parse(
+      must(bin, ['otel', 'export', 'record.json', '--content', '--compact'], project),
+    ) as {
+      resourceSpans: { scopeSpans: { spans: { name: string }[] }[] }[];
+    };
+    const names = spans.resourceSpans[0]!.scopeSpans[0]!.spans.map((span) => span.name);
+    assert.ok(
+      names.some((name) => name.startsWith('invoke_agent')),
+      'the export has an invoke_agent span',
+    );
     assert.deepEqual(
       form.runs.map((each) => each.id).filter((id) => !id.includes('/')),
       ['r1'],
     );
     process.stdout.write(
-      `The ${tarball} tarball installs, every entry loads, and acta record, check and canonical run in a fresh project.\n`,
+      `The ${tarball} tarball installs, every entry loads, and acta record, check, canonical and otel run in a fresh project.\n`,
     );
   } finally {
     if (KEEP) process.stdout.write(`Kept ${work}\n`);
