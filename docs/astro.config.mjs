@@ -10,7 +10,7 @@ const llmsTxt = starlightLlmsTxt({
   description:
     "Acta is the record of an agent's run: one JSON format for what an agent did, and the code that reads it from Claude Code, the Agent SDK and the Messages API, folds it, compares it and scrubs it. It runs nothing itself.",
   details:
-    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model, and `canonical` gives the form two runs of the same work share. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/agent-sdk`, `@kurvball/acta/messages`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
+    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model, and `canonical` gives the form two runs of the same work share. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/agent-sdk`, `@kurvball/acta/messages`, `@kurvball/acta/otel`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
   customSets: [
     { label: 'Start', paths: ['index', 'get-started'], description: 'what Acta is and how to install it' },
     {
@@ -23,7 +23,7 @@ const llmsTxt = starlightLlmsTxt({
       label: 'Look up',
       paths: ['reference/**', 'changelog'],
       description:
-        'the CLI, the JSON contract, the library API, the canonical algorithm, versions and the changelog',
+        'the CLI, the JSON contract, the library API, the canonical algorithm, the OpenTelemetry mapping, versions and the changelog',
     },
   ],
   exclude: ['404'],
@@ -82,6 +82,7 @@ export default defineConfig({
                 { label: 'JSON contract', link: '/reference/json/' },
                 { label: 'Library API', link: '/reference/library/' },
                 { label: 'The canonical algorithm', link: '/reference/canonical/' },
+                { label: 'OpenTelemetry mapping', link: '/reference/opentelemetry/' },
                 { label: 'Versions and releases', link: '/reference/versioning/' },
               ],
             },
