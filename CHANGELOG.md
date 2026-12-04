@@ -2,6 +2,14 @@
 
 Every version of Acta, newest first.
 
+## 0.4.0
+
+_Released 2026-12-04._
+
+### Minor Changes
+
+- Export to OpenTelemetry and back: `toOtlp` and `acta otel export` write a record as OTLP/JSON spans by the GenAI conventions (a run is invoke_agent, a model call chat, a tool step execute_tool), with content only on request; `fromOtlp` and `acta otel import` read spans back into a record, whole when Acta wrote them and by the conventions when another tool did. A record exported with content and imported back has the same canonical form.
+
 ## 0.3.0
 
 _Released 2026-12-04._
