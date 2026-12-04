@@ -5,12 +5,33 @@ import type { Said } from './acta.ts';
 type Json = Record<string, unknown>;
 
 export const PROTOCOL = '2025-06-18';
+const KNOWN = new Set(['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']);
 
 const INSTRUCTIONS =
-  "Acta is the record of an agent's run. Its tools record a Claude Code transcript, check a record against its schema and for anything scrubbing would remove, give a record's canonical form to compare two runs, and turn a record into OpenTelemetry spans and back. Each answers with the JSON its command prints with --json. The acta skill teaches the loop.";
+  "Acta is the record of an agent's run. Its tools record a Claude Code transcript, check a record against its schema and for anything scrubbing would remove, give a record's canonical form to compare two runs, and turn a record into OpenTelemetry spans and back. Each answers with the JSON its command prints. The acta skill teaches the loop.";
 
-const schemaOf = (name: string): Json =>
-  JSON.parse(readFileSync(new URL(`../../schema/v1/${name}.schema.json`, import.meta.url), 'utf8')) as Json;
+function inlined(value: unknown, defs: Record<string, unknown>, seen: string[]): unknown {
+  if (Array.isArray(value)) return value.map((each) => inlined(each, defs, seen));
+  if (!value || typeof value !== 'object') return value;
+  const ref = (value as Json).$ref;
+  if (typeof ref === 'string' && ref.startsWith('#/$defs/')) {
+    const name = ref.slice('#/$defs/'.length);
+    if (seen.includes(name)) return {};
+    return inlined(defs[name], defs, [...seen, name]);
+  }
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== '$defs')
+      .map(([key, inner]) => [key, inlined(inner, defs, seen)]),
+  );
+}
+
+function schemaOf(name: string): Json {
+  const schema = JSON.parse(
+    readFileSync(new URL(`../../schema/v1/${name}.schema.json`, import.meta.url), 'utf8'),
+  ) as Json;
+  return inlined(schema, (schema.$defs ?? {}) as Record<string, unknown>, []) as Json;
+}
 
 interface Tool {
   name: string;
@@ -126,7 +147,12 @@ export function called(name: unknown, args: unknown, run: (argv: string[]) => Sa
   if (!tool) return null;
   const why = refused(args ?? {}, tool);
   if (why) return text(`${why}.`);
-  const said = run(tool.argv((args ?? {}) as Json));
+  let said: Said;
+  try {
+    said = run(tool.argv((args ?? {}) as Json));
+  } catch (error) {
+    return text(`${tool.name} couldn't run: ${error instanceof Error ? error.message : String(error)}`);
+  }
   if (said.code === 2 || said.out.trim() === '')
     return text(said.err.trim() || 'The command printed nothing.');
   const object = JSON.parse(said.out) as Json;
@@ -147,16 +173,25 @@ export function listed(): Json[] {
   }));
 }
 
-export function answer(message: Json, version: string, run: (argv: string[]) => Said): Json | null {
-  const id = message.id;
-  if (id === undefined || id === null) return null;
-  const params = (message.params ?? {}) as Json;
+export function answer(message: unknown, version: string, run: (argv: string[]) => Said): Json | null {
+  if (!message || typeof message !== 'object' || Array.isArray(message))
+    return {
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32600, message: 'A message is one JSON-RPC object.' },
+    };
+  const { id, method } = message as Json;
+  if (id === undefined || id === null || method === undefined) return null;
+  const params = ((message as Json).params ?? {}) as Json;
   const reply = (result: Json): Json => ({ jsonrpc: '2.0', id, result });
   const fail = (code: number, said: string): Json => ({ jsonrpc: '2.0', id, error: { code, message: said } });
-  switch (message.method) {
+  switch (method) {
     case 'initialize':
       return reply({
-        protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion : PROTOCOL,
+        protocolVersion:
+          typeof params.protocolVersion === 'string' && KNOWN.has(params.protocolVersion)
+            ? params.protocolVersion
+            : PROTOCOL,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'acta', version },
         instructions: INSTRUCTIONS,
@@ -170,7 +205,7 @@ export function answer(message: Json, version: string, run: (argv: string[]) => 
       return result ? reply(result) : fail(-32602, `Acta has no tool ${String(params.name)}.`);
     }
     default:
-      return fail(-32601, `Acta's server has no method ${String(message.method)}.`);
+      return fail(-32601, `Acta's server has no method ${String(method)}.`);
   }
 }
 
@@ -178,16 +213,26 @@ export function serve(version: string, run: (argv: string[]) => Said): void {
   const lines = createInterface({ input: process.stdin });
   lines.on('line', (line) => {
     if (line.trim() === '') return;
-    let message: Json;
+    let message: unknown;
     try {
-      message = JSON.parse(line) as Json;
+      message = JSON.parse(line) as unknown;
     } catch {
       process.stdout.write(
         `${JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON.' } })}\n`,
       );
       return;
     }
-    const out = answer(message, version, run);
+    let out: Json | null;
+    try {
+      out = answer(message, version, run);
+    } catch (error) {
+      const id = message && typeof message === 'object' ? ((message as Json).id ?? null) : null;
+      out = {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32603, message: error instanceof Error ? error.message : String(error) },
+      };
+    }
     if (out) process.stdout.write(`${JSON.stringify(out)}\n`);
   });
 }

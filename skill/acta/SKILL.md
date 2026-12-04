@@ -10,12 +10,14 @@ it, scrubbed of home folders, email addresses and secrets; `acta check` says whe
 runs nothing itself.
 
 Each step below goes through the `acta` MCP server when the client has it (`npx --no-install acta mcp`), or through
-the command with `--json` when it doesn't. Both answer with the same JSON.
+the command when it doesn't: `--json` for `check` and `canonical`, `--compact` for `record` and `otel`. Both answer
+with the same JSON.
 
 ## The loop
 
 1. **Record the run.** From a Claude Code or Agent SDK transcript: the `record` tool with `transcript` (and `title`,
-   `details` to keep tool results), or `acta record <transcript.jsonl> --compact > run.json`. A host on the Agent SDK
+   `details` to keep tool results), or `acta record <transcript.jsonl> --compact > run.json`. The tool answers with the
+   record and writes no file: save its answer as `run.json`, since the next steps read a file. A host on the Agent SDK
    writes its records as it runs, with `agentSdkReader` from `@kurvball/acta/agent-sdk`.
 2. **Check it before anyone else reads it.** The `check` tool with `file` and `strict: true`, or
    `acta check run.json --json --strict`. The answer is `{ ok, problems: [{ path, message }] }`: a problem names where

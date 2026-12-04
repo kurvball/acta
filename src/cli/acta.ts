@@ -132,6 +132,8 @@ export function main(args: string[]): Said {
   if (command === 'check') return checkCommand(rest);
   if (command === 'canonical') return canonicalCommand(rest);
   if (command === 'otel') return otelCommand(rest);
+  if (command === 'mcp' && (rest.includes('--help') || rest.includes('help')))
+    return { code: 0, out: `${USAGE}\n`, err: '' };
   if (command === 'mcp')
     return { code: 2, out: '', err: 'acta mcp serves MCP on stdio: an MCP client starts it.\n' };
   return { code: 2, out: '', err: `acta has no command “${command}”.\n\n${USAGE}\n` };
