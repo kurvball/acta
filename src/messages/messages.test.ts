@@ -286,4 +286,35 @@ describe('the Messages API reader', () => {
     ];
     expect(replay(stopped).turns[1]).toMatchObject({ state: 'stopped' });
   });
+
+  it('reads a message once when a cache breakpoint moves or its text turns into a block', () => {
+    const reader = messagesReader({ scrub: false });
+    const reply = (id: string) => ({
+      id,
+      role: 'assistant',
+      content: [{ type: 'text', text: id }],
+      stop_reason: 'end_turn',
+      usage: {},
+    });
+    const marked = {
+      role: 'user',
+      content: [{ type: 'text', text: 'One', cache_control: { type: 'ephemeral' } }],
+    };
+    const events = [
+      ...reader.request({ messages: [marked] }, at(1)),
+      ...reader.response(reply('a1'), at(2)),
+      ...reader.request(
+        {
+          messages: [
+            { role: 'user', content: 'One' },
+            { role: 'assistant', content: [{ type: 'text', text: 'a1' }] },
+            { role: 'user', content: [{ type: 'text', text: 'Two', cache_control: { type: 'ephemeral' } }] },
+          ],
+        },
+        at(3),
+      ),
+    ];
+    const people = replay(events).turns.filter((turn) => turn.speaker.kind === 'person');
+    expect(people.map((turn) => turn.text)).toEqual(['One', 'Two']);
+  });
 });

@@ -58,8 +58,23 @@ const ENDINGS: Record<string, { state: 'done' | 'failed'; reason?: string } | nu
 const SERVER_RESULT = /_tool_result$/;
 const TOOL_USES = new Set(['tool_use', 'server_tool_use', 'mcp_tool_use']);
 
-const keyOf = (message: Json | null): string =>
-  message?.role === 'user' ? JSON.stringify(message.content ?? null) : text(message?.role);
+function plain(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(plain);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'cache_control')
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, inner]) => [key, plain(inner)]),
+  );
+}
+
+function keyOf(message: Json | null): string {
+  if (message?.role !== 'user') return text(message?.role);
+  const content =
+    typeof message.content === 'string' ? [{ type: 'text', text: message.content }] : message.content;
+  return JSON.stringify(plain(content ?? null));
+}
 
 function parsed(json: string): unknown {
   try {
