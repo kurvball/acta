@@ -73,12 +73,26 @@ optional field is the only edit a v1 schema takes.
    `.changeset/` until the next real release deletes them.
 
 3. Open the pull request. CI runs `changeset status --since=origin/<base>` and fails when the pull request has no
-   changeset. It also runs Rehearse on the output contracts in `contracts/`: each command's JSON (`check`, `canonical`,
-   `record`, `otel export`) on fixed input, compared with the base branch. A change there fails CI until the pull
-   request's changeset announces it, on a line of its own after the summary, naming the scenario:
-   `rehearse: contracts/canonical.rehearse.yaml` ([Rehearse's changesets reference](https://rehearse.kurvball.ca/reference/changesets/)). `pnpm exec rehearse compare --base origin/main 'contracts/**'` shows
-   the same locally. The "Private names" workflow checks the tracked files, the pull request's title, body and branch, and
-   every commit message, again on every edit (`scripts/private-names.ts`; AGENTS.md says why).
+   changeset. It also runs Rehearse on the output contracts in `contracts/`: each command's JSON (`check`,
+   `canonical`, `record`, `otel export`) on fixed input, compared with the base branch. A change there fails CI until
+   the pull request's changeset announces it, in a fenced `announce` block after the summary, one scenario a line,
+   each line ending with ` — why` when the summary doesn't say it (an empty changeset must):
+
+   ````markdown title=".changeset/canonical-todos.md"
+   ---
+   '@kurvball/acta': minor
+   ---
+
+   The canonical form keeps each todo's state.
+
+   ```announce
+   rehearse: contracts/canonical.rehearse.yaml
+   ```
+   ````
+
+   [Rehearse's changesets reference](https://rehearse.kurvball.ca/reference/changesets/) has the rest. The release
+   drops the block from the changelog. The same comparison runs locally:
+   `pnpm exec rehearse compare --base origin/main --announce-from changesets 'contracts/**'`.
 
 A changeset written by hand quotes the scoped name:
 

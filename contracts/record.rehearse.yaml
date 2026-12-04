@@ -1,5 +1,5 @@
 name: A transcript's record, as acta record prints it
-describe: The forked synthetic Claude Code transcript and its two sub-agents, recorded and scrubbed. A field that changes here changes for every reader of the record.
+describe: The forked synthetic Claude Code transcript and its two sub-agents, recorded and scrubbed. A field that changes here changes for every reader of the record. The fixture's times are fixed, so they are kept.
 covers:
   [
     'src/claude-code/claude-code.ts',
@@ -9,7 +9,9 @@ covers:
     'src/claude-code/tools.ts',
     'src/cli/record.ts',
   ]
-run: node src/cli/acta.ts record test/fixtures/transcripts/forked/session.jsonl --compact > {{output}}/record.json
+run: node src/cli/acta.ts record test/fixtures/transcripts/forked/session.jsonl --compact > "{{output}}/record.json"
 output:
   file: record.json
   layout: json
+setAside:
+  keep: ['$.events[*].at']

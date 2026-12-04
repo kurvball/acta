@@ -1,7 +1,7 @@
 name: A record's canonical form, as acta canonical --json prints it
 describe: The canonical form of the synthetic Agent SDK run, with its asks, todo list, checkpoint and sub-agent. Rehearse compares records by this form, so a change here is a change to how two runs compare; a rule change also raises its version.
 covers: ['src/canonical/canonical.ts', 'src/record/reduce.ts', 'src/cli/acta.ts']
-run: node src/cli/acta.ts canonical schema/v1/samples/canonical/agent-sdk.record.json --json > {{output}}/canonical.json
+run: node src/cli/acta.ts canonical schema/v1/samples/canonical/agent-sdk.record.json --json > "{{output}}/canonical.json"
 output:
   file: canonical.json
   layout: json
