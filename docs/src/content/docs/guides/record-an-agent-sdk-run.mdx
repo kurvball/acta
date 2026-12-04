@@ -81,13 +81,15 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    ```
 
 6. **After a restart, go on with the same record.** A host that stopped mid-run resumes the session and makes a
-   reader from the record so far. It writes no second `run.started`, numbers its turns after the record's, and the
-   first events it returns end what the stop cut off: running steps `failed` and turns `stopped`, with the reason
-   `host-restarted`, open asks withdrawn, and the run `stopped` until the stream goes on:
+   reader from the record so far, with the options it gave the first one. The reader writes no second `run.started`,
+   so `told`, `title`, `model` and `run` come from the record, and it numbers its turns after the record's. Its first
+   events end what the stop cut off: running steps `failed` and turns `stopped`, with the reason `host-restarted`, open
+   asks withdrawn, and the run `stopped` until the stream goes on. They take the record's last time unless a call gives
+   one, and `end()` writes them too, for a host that stops for good:
 
    ```ts title="host.ts"
-   const reader = agentSdkReader({ resume: record });
-   events.push(...reader.prompt(nextPrompt));
+   const reader = agentSdkReader({ person: 'Robin', resume: record });
+   events.push(...reader.prompt(nextPrompt, [], new Date().toISOString()));
    ```
 
 </Steps>

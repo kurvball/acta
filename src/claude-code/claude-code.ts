@@ -46,6 +46,9 @@ export interface ClaudeCodeOptions {
   subagents?: Record<string, unknown[]>;
   partial?: boolean;
   told?: Told;
+}
+
+export interface Resumable extends ClaudeCodeOptions {
   resume?: Readable;
 }
 
@@ -68,13 +71,13 @@ interface Place {
 }
 
 export function readerCore(
-  options: ClaudeCodeOptions,
+  options: Resumable,
   mode: 'transcript' | 'stream' = 'transcript',
 ): { reader: ClaudeCodeReader; inside: Inside } {
   const agent = options.agent ?? 'Claude';
   const resumed = options.resume ? resumeFrom(options.resume) : null;
   let run = resumed?.run ?? options.run ?? '';
-  let at = options.started ?? '1970-01-01T00:00:00.000Z';
+  let at = options.started ?? resumed?.at ?? '1970-01-01T00:00:00.000Z';
   let started = resumed !== null;
   let idle = resumed?.idle ?? false;
   let closing = resumed !== null;
@@ -85,7 +88,7 @@ export function readerCore(
   const reported = new Map<string, string>();
   const places = new Map<string, Place>();
   const pending = new Map<string, Pending>();
-  const docs = new Map<string, Doc>();
+  const docs = new Map<string, Doc>(resumed?.docs.map((doc) => [doc.id, doc]));
   const children = new Map<string, string>();
   const source: Source = { kind: mode === 'stream' ? 'agent-sdk' : 'claude-code', ...resumed?.source };
   let out: RunEvent[] = [];
@@ -148,10 +151,12 @@ export function readerCore(
     const place = placeOf(owner);
     if (place.turn === null) return;
     emit({ type: 'turn.ended', at, turn: place.turn, state, ...(reason && { reason }) });
+    for (const id of reported.keys()) if (id.startsWith(`${place.turn}:`)) reported.delete(id);
     place.turn = null;
     place.hasText = false;
     place.responses = new Map();
   };
+  if (resumed?.cwd) placeOf(run).cwd = resumed.cwd;
   const asking: Asking = {
     emit,
     at: () => at,
@@ -494,6 +499,8 @@ export function readerCore(
     )
       return out;
     if (owner === null && !inline && (line.type === 'assistant' || line.type === 'user')) wake();
+    if (line.type === 'system' && text(line.subtype) === 'init' && started && text(line.cwd))
+      placeOf(run).cwd = text(line.cwd);
     if (line.type === 'system' && text(line.subtype) === 'init') start(line, text(line.model) || undefined);
     else if (line.type === 'system' && started) system(line, owner ?? inline ?? run);
     if (line.type === 'stream_event' && options.partial) partialText(owner ?? inline ?? run, line);
@@ -549,6 +556,7 @@ export function readerCore(
     end(given) {
       out = [];
       if (given) at = given;
+      close();
       if (!started) return out;
       for (const queued of waiting.values()) later(queued);
       waiting.clear();

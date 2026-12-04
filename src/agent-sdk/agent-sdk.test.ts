@@ -261,4 +261,49 @@ describe('the Agent SDK stream reader', () => {
     expect(model.runs[0]).toMatchObject({ state: 'done' });
     expect(second.source).toEqual(first.source);
   });
+
+  it('resumes at the record’s own time, keeps its folder, and ends what was cut off when it only ends', () => {
+    const first = agentSdkReader({ details: true });
+    const before = [
+      first.prompt('Tidy the shop folder', [], at(0)),
+      first.read(init, at(1)),
+      first.read(said('m1', [call('call-read', 'Read', { file_path: '/home/robin/shop/notes.md' })]), at(2)),
+    ].flat();
+    const record = { version: 1 as const, source: first.source, events: before };
+    const later = agentSdkReader({ resume: record });
+    const after = [
+      later.prompt('Go on'),
+      later.read(init),
+      later.read(said('m2', [call('call-again', 'Read', { file_path: '/home/robin/shop/notes.md' })])),
+    ].flat();
+    expect(after.every((event) => event.at === at(2))).toBe(true);
+    const step = after.find((event) => event.type === 'step.started');
+    expect(step?.type === 'step.started' && step.step.label).toBe('Read notes.md');
+    const ended = agentSdkReader({ resume: record }).end(at(9));
+    expect(ended.map((event) => [event.type, 'reason' in event ? event.reason : ''])).toEqual([
+      ['step.ended', 'host-restarted'],
+      ['turn.ended', 'host-restarted'],
+      ['run.state', 'host-restarted'],
+    ]);
+  });
+
+  it('numbers a resumed reader’s prompts after the highest the record holds', () => {
+    const at0 = at(0);
+    const record = {
+      version: 1 as const,
+      source: { kind: 'agent-sdk' },
+      events: [
+        { type: 'run.started' as const, at: at0, run: { id: 's1', title: 'Work' } },
+        {
+          type: 'turn.started' as const,
+          at: at0,
+          turn: { id: 's1:7', run: 's1', speaker: { kind: 'person' as const, name: 'You' } },
+        },
+        { type: 'turn.ended' as const, at: at0, turn: 's1:7', state: 'done' as const },
+      ],
+    };
+    const events = agentSdkReader({ resume: record }).prompt('Next', [], at(1));
+    const started = events.find((event) => event.type === 'turn.started');
+    expect(started?.type === 'turn.started' && started.turn.id).toBe('s1:8');
+  });
 });

@@ -1,5 +1,5 @@
 import type { RunEvent, Source } from '../record/events.ts';
-import { isSettled } from '../record/model.ts';
+import { isSettled, type Doc } from '../record/model.ts';
 import { replay, type Readable } from '../record/reduce.ts';
 
 export const RESTARTED = 'host-restarted';
@@ -8,6 +8,9 @@ export interface Resumed {
   run: string;
   count: number;
   idle: boolean;
+  at: string;
+  cwd?: string;
+  docs: Doc[];
   source?: Source;
   closings(at: string): RunEvent[];
 }
@@ -29,10 +32,16 @@ export function resumeFrom(record: Readable): Resumed | null {
       out.push({ type: 'run.state', at, run: run.id, state: 'stopped', reason: RESTARTED });
     return out;
   };
+  const numbered = model.turns
+    .filter((turn) => turn.run === root.id)
+    .map((turn) => Number(/:(\d+)$/.exec(turn.id)?.[1] ?? 0));
   return {
     run: root.id,
-    count: model.turns.length,
+    count: Math.max(model.turns.length, ...numbered),
     idle: true,
+    at: record.events.at(-1)?.at ?? root.started,
+    ...(root.cwd && { cwd: root.cwd }),
+    docs: model.docs,
     ...(record.source && { source: record.source }),
     closings,
   };

@@ -1,9 +1,9 @@
-import { readerCore, type ClaudeCodeOptions } from '../claude-code/claude-code.ts';
+import { readerCore, type Resumable } from '../claude-code/claude-code.ts';
 import { stepLabelOf } from '../claude-code/tools.ts';
 import type { RunEvent, Source } from '../record/events.ts';
 import type { AttachmentKind, Speaker } from '../record/model.ts';
 
-export type AgentSdkOptions = Omit<ClaudeCodeOptions, 'subagents'>;
+export type AgentSdkOptions = Omit<Resumable, 'subagents'>;
 
 export interface PermissionRequest {
   id: string;
@@ -179,7 +179,9 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
   return {
     read: (message, at) => reader.read(message, at),
     prompt: (said, more = [], at) => {
-      const given: PromptOptions = Array.isArray(more) ? { attachments: more, ...(at && { at }) } : more;
+      const given: PromptOptions = Array.isArray(more)
+        ? { attachments: more, ...(at && { at }) }
+        : { ...more, ...(at && !more.at && { at }) };
       return inside.collect(given.at, () => {
         inside.wake();
         inside.onStart(() =>
