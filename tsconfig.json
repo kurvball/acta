@@ -17,6 +17,8 @@
     "paths": {
       "@kurvball/acta": ["./src/index.ts"],
       "@kurvball/acta/claude-code": ["./src/claude-code/index.ts"],
+      "@kurvball/acta/agent-sdk": ["./src/agent-sdk/index.ts"],
+      "@kurvball/acta/messages": ["./src/messages/index.ts"],
       "@kurvball/acta/snapshots": ["./src/snapshots/index.ts"],
       "@kurvball/acta/markdown": ["./src/markdown/index.ts"]
     }

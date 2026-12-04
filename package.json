@@ -38,6 +38,14 @@
       "types": "./dist/claude-code/index.d.ts",
       "default": "./dist/claude-code/index.js"
     },
+    "./agent-sdk": {
+      "types": "./dist/agent-sdk/index.d.ts",
+      "default": "./dist/agent-sdk/index.js"
+    },
+    "./messages": {
+      "types": "./dist/messages/index.d.ts",
+      "default": "./dist/messages/index.js"
+    },
     "./snapshots": {
       "types": "./dist/snapshots/index.d.ts",
       "default": "./dist/snapshots/index.js"

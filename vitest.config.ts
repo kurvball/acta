@@ -7,6 +7,8 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@kurvball/acta/claude-code', replacement: here('./src/claude-code/index.ts') },
+      { find: '@kurvball/acta/agent-sdk', replacement: here('./src/agent-sdk/index.ts') },
+      { find: '@kurvball/acta/messages', replacement: here('./src/messages/index.ts') },
       { find: '@kurvball/acta/snapshots', replacement: here('./src/snapshots/index.ts') },
       { find: '@kurvball/acta/markdown', replacement: here('./src/markdown/index.ts') },
       { find: /^@kurvball\/acta$/, replacement: here('./src/index.ts') },
