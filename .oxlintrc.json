@@ -16,7 +16,7 @@
   "ignorePatterns": ["dist", "docs/dist", "docs/src", "node_modules"],
   "overrides": [
     {
-      "files": ["scripts/schemas.ts"],
+      "files": ["scripts/schemas.ts", "scripts/schema-parts.ts"],
       "rules": {
         "unicorn/no-thenable": "off"
       }

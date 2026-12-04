@@ -1,9 +1,12 @@
 import type { RunRecord, RunEvent } from './events.ts';
 import {
+  ASK_KINDS,
   emptyModel,
   isSettled,
   STEP_KINDS,
   type Ask,
+  type AskKind,
+  type Run,
   type Call,
   type RunModel,
   type Step,
@@ -22,6 +25,11 @@ const replaceWhere = <T extends { id: string }>(items: T[], id: string, change: 
 
 const has = (items: { id: string }[], id: string): boolean => items.some((item) => item.id === id);
 
+const withRun = (model: RunModel, id: string, change: (run: Run) => Run): RunModel => {
+  const runs = replaceWhere(model.runs, id, change);
+  return runs === model.runs ? model : { ...model, runs };
+};
+
 function changeStep(turns: Turn[], id: string, change: (step: Step) => Step): Turn[] {
   const owner = turns.find((turn) => turn.steps.some((step) => step.id === id));
   if (!owner) return turns;
@@ -34,6 +42,7 @@ function endTurn(turn: Turn, event: Extract<RunEvent, { type: 'turn.ended' }>): 
   );
   const settled: Turn = { ...turn, state: event.state, ended: event.at, steps };
   delete settled.activity;
+  delete settled.streaming;
   if (event.reason !== undefined) settled.reason = event.reason;
   if (event.output !== undefined) settled.output = event.output;
   return settled;
@@ -82,6 +91,13 @@ function withCall(turn: Turn, event: Extract<RunEvent, { type: 'turn.usage' }>):
 }
 
 function withText(turn: Turn, event: Extract<RunEvent, { type: 'turn.text' }>): Turn {
+  if (event.partial === true)
+    return { ...turn, streaming: event.mode === 'append' ? (turn.streaming ?? '') + event.text : event.text };
+  if (turn.streaming !== undefined) {
+    const settled = { ...turn };
+    delete settled.streaming;
+    return withText(settled, event);
+  }
   const text = event.mode === 'append' ? turn.text + event.text : event.text;
   if (event.response === undefined) {
     const next = { ...turn, text };
@@ -203,7 +219,15 @@ function apply(model: RunModel, event: RunEvent): RunModel {
         })),
       };
     case 'ask.opened': {
-      const ask: Ask = { ...event.ask, state: 'open', asked: event.at };
+      const { kind: own, ...rest } = event.ask;
+      const kind = own === undefined || (ASK_KINDS as readonly string[]).includes(own) ? own : 'question';
+      const ask: Ask = {
+        ...rest,
+        state: 'open',
+        asked: event.at,
+        ...(kind !== undefined && { kind: kind as AskKind }),
+        ...(own !== undefined && kind !== own && { ownKind: own }),
+      };
       const known = model.asks.find((each) => each.id === event.ask.id);
       if (!known) return { ...model, asks: [...model.asks, ask] };
       if (known.state === 'open') return model;
@@ -222,6 +246,50 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       return has(model.docs, event.doc.id)
         ? { ...model, docs: replaceWhere(model.docs, event.doc.id, () => event.doc) }
         : { ...model, docs: [...model.docs, event.doc] };
+    case 'todo.set':
+      return withRun(model, event.run, (run) => ({ ...run, todos: event.items }));
+    case 'checkpoint':
+      return withRun(model, event.run, (run) =>
+        has(run.checkpoints ?? [], event.id)
+          ? run
+          : {
+              ...run,
+              checkpoints: [
+                ...(run.checkpoints ?? []),
+                {
+                  id: event.id,
+                  at: event.at,
+                  ...(event.turn !== undefined && { turn: event.turn }),
+                  ...(event.files !== undefined && { files: event.files }),
+                },
+              ],
+            },
+      );
+    case 'checkpoint.restored':
+      return withRun(model, event.run, (run) =>
+        has(run.checkpoints ?? [], event.checkpoint)
+          ? {
+              ...run,
+              checkpoints: replaceWhere(run.checkpoints!, event.checkpoint, (each) => ({
+                ...each,
+                restored: event.at,
+              })),
+            }
+          : run,
+      );
+    case 'context.compacted':
+      return withRun(model, event.run, (run) => ({
+        ...run,
+        compactions: [
+          ...(run.compactions ?? []),
+          {
+            trigger: event.trigger,
+            at: event.at,
+            ...(event.before !== undefined && { before: event.before }),
+            ...(event.after !== undefined && { after: event.after }),
+          },
+        ],
+      }));
     default:
       return model;
   }

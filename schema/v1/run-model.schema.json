@@ -164,6 +164,24 @@
         "ended": {
           "type": "string",
           "format": "date-time"
+        },
+        "todos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Todo"
+          }
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Checkpoint"
+          }
+        },
+        "compactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Compaction"
+          }
         }
       },
       "required": [
@@ -171,6 +189,85 @@
         "title",
         "state",
         "started"
+      ]
+    },
+    "Todo": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "working",
+            "done"
+          ]
+        },
+        "doing": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "state"
+      ]
+    },
+    "Checkpoint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "restored": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "at"
+      ]
+    },
+    "Compaction": {
+      "type": "object",
+      "properties": {
+        "trigger": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "before": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trigger",
+        "at"
       ]
     },
     "Speaker": {
@@ -509,7 +606,10 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
         },
-        "output": {}
+        "output": {},
+        "streaming": {
+          "type": "string"
+        }
       },
       "required": [
         "id",
@@ -552,11 +652,22 @@
           "type": "string",
           "minLength": 1
         },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "text": {
           "type": "string"
         },
         "by": {
           "type": "string"
+        },
+        "input": {},
+        "interrupt": {
+          "type": "boolean"
         },
         "at": {
           "type": "string",
@@ -626,6 +737,48 @@
         },
         "answer": {
           "$ref": "#/$defs/Answer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "permission",
+            "question",
+            "plan",
+            "input"
+          ]
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {}
+        },
+        "confirm": {
+          "type": "string",
+          "enum": [
+            "explicit"
+          ]
+        },
+        "remember": {
+          "type": "boolean"
+        },
+        "input": {},
+        "ownKind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
         }
       },
       "required": [
