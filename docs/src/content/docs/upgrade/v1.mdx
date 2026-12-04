@@ -1,0 +1,34 @@
+---
+title: Upgrade to 1.0
+description: What changes for a tool on Acta 0.x when it moves to 1.0, and what 1.0 promises from here on.
+type: upgrade
+---
+
+Acta 1.0 keeps every name, shape and rule 0.4 has. It makes them a promise: from 1.0 on, the record, the run model,
+the canonical form and their schemas only grow within version 1, by optional fields and new event types; a field
+removed, renamed or retyped, a closed list changed, or a canonical rule that makes equal records differ comes only in a
+major release, with a page here that says how to move.
+
+**Before you start:** the tool runs on Acta 0.4, and its records pass `acta check --strict`.
+
+## From 0.4
+
+Nothing has to change. What a tool may notice:
+
+1. **One usage per response.** A reader writes a response's `turn.usage` once, where 0.4 wrote it again for each content
+   block the Agent SDK or a transcript split the response into. Replay always kept one call per response id, so the run
+   model is the same; a tool that counted `turn.usage` events counts fewer.
+2. **What a host used to patch in, the reader writes.** `told` is a reader option, a prompt can name its own speaker,
+   and `agentSdkReader({ resume: record })` goes on with a record after a host restart, ending what the restart cut off
+   with the reason `host-restarted`. A host that wrote these itself can drop that code, or keep it: the record is the
+   same shape either way.
+
+## From 0.1 to 0.3
+
+Take each minor's changelog entry: every change from 0.1 to 0.4 added to the record and kept its names. A record any
+0.x wrote reads and replays in 1.0.
+
+## Related
+
+- [Versions and releases](/reference/versioning/)
+- [Changelog](/changelog/)

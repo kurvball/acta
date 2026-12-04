@@ -17,17 +17,19 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
 
 <Steps>
 
-1. **Make a reader for the run.** It scrubs every event it returns, unless `scrub: false`:
+1. **Make a reader for the run.** It scrubs every event it returns, unless `scrub: false`. `told` writes the role the
+   agent was given, as Cast's `toldLink` builds it:
 
    ```ts title="host.ts"
    import { agentSdkReader } from '@kurvball/acta/agent-sdk';
 
-   const reader = agentSdkReader({ person: 'Robin' });
+   const reader = agentSdkReader({ person: 'Robin', told: toldLink(rendering) });
    const events = [];
    ```
 
 2. **Tell it the prompt, then read each message of the stream.** The prompt comes from the host, so the reader ignores
-   the person's messages the stream echoes back:
+   the person's messages the stream echoes back. A prompt the host writes itself names its own speaker:
+   `reader.prompt(text, { speaker: { kind: 'system', name: 'Host' } })`.
 
    ```ts title="host.ts"
    events.push(...reader.prompt(prompt));
@@ -78,12 +80,23 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    $ pnpm exec acta check run.json --strict
    ```
 
+6. **After a restart, go on with the same record.** A host that stopped mid-run resumes the session and makes a
+   reader from the record so far. It writes no second `run.started`, numbers its turns after the record's, and the
+   first events it returns end what the stop cut off: running steps `failed` and turns `stopped`, with the reason
+   `host-restarted`, open asks withdrawn, and the run `stopped` until the stream goes on:
+
+   ```ts title="host.ts"
+   const reader = agentSdkReader({ resume: record });
+   events.push(...reader.prompt(nextPrompt));
+   ```
+
 </Steps>
 
 Tool inputs, an answer's changed input and an MCP form's content are recorded only with `details: true`. Text streams
 whole: each text block reaches the record when its message ends. After `interrupted()`, the reader ignores what the
-stream still sends until its result; a prompt given before the stream starts keeps its own time. For a live view, `partial: true` adds the stream's
-text deltas as `partial` text, which falls outside the scrubbing guarantee; leave it off for a record you keep.
+stream still sends until its result; a prompt given before the stream starts keeps its own time. Each response's usage
+is written once, however many content blocks the stream splits it into. For a live view, `partial: true` adds the
+stream's text deltas as `partial` text, which falls outside the scrubbing guarantee; leave it off for a record you keep.
 
 ## Related
 

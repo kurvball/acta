@@ -51,7 +51,8 @@ the record wrote as the step's `ownKind`.
 | `fromClaudeCode(lines, options?)` | A record from a Claude Code or Agent SDK transcript's lines, scrubbed unless `scrub: false`                                                                                 |
 | `claudeCodeReader(options?)`      | Reads a transcript line by line as it grows, and returns each line's events, scrubbed unless `scrub: false`; its `source` is the record's source from the lines read so far |
 
-Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`.
+Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`,
+and `told`, the role the run's agent was given (Cast's `toldLink`).
 `fromClaudeCode` takes a sub-agent's folder from its own lines; `claudeCodeReader`, reading line by line, gives it the
 folder its parent had when it started it.
 
@@ -65,15 +66,15 @@ Each method returns the events it adds, scrubbed unless `scrub: false`.
 | Method                                             | What it records                                                                                                                                                                   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read(message, at?)`                               | A message of the stream: the session's start, responses, tool calls and results, sub-agents, background tasks, a rule's denial, compaction, and partial text with `partial: true` |
-| `prompt(text, attachments?, at?)`                  | The person's prompt, as a person turn                                                                                                                                             |
+| `prompt(text, attachments?, at?)`                  | The person's prompt, as a person turn; `prompt(text, { attachments?, at?, speaker? })` names another speaker                                                                      |
 | `asked(request, at?)`                              | A permission ask from `canUseTool`, or an `input` ask for an MCP server's request                                                                                                 |
 | `answered(id, answer, at?)`                        | The answer: `canUseTool`'s result, or the input request's `action` and `content`                                                                                                  |
 | `checkpoint(id, files?, at?)`, `restored(id, at?)` | A checkpoint the host made, and a rewind to it                                                                                                                                    |
 | `interrupted(at?)`                                 | A person stopped the run: the turn ends `stopped` with the reason `interrupted`                                                                                                   |
 | `end(at?)`                                         | The run is over: open asks are withdrawn and running turns end                                                                                                                    |
 
-Options: those of `claudeCodeReader` but `subagents`, and `partial`. The [guide](/guides/record-an-agent-sdk-run/)
-shows a host using it.
+Options: those of `claudeCodeReader` but `subagents`, and `partial`, and `resume`: the record so far, after a host
+restart. The [guide](/guides/record-an-agent-sdk-run/) shows a host using it.
 
 ## `@kurvball/acta/messages`
 
@@ -84,7 +85,7 @@ shows a host using it.
 | `fromMessages(exchanges, options?)` | A record from logged Messages API exchanges: each `{ request, response, sent?, at? }`                       |
 | `messagesReader(options?)`          | Reads as an app runs: `request(params, at?)`, `response(message, at?)`, `stream(event, at?)` and `end(at?)` |
 
-Options: `run`, `title`, `person`, `agent`, `model`, `details`, `scrub`, `partial`, and two callbacks:
+Options: `run`, `title`, `person`, `agent`, `model`, `details`, `scrub`, `partial`, `told`, and two callbacks:
 `askOf(tool)` returns `{ says, choices?, kind? }` for a tool that asks a person, and `agentOf(tool)` returns
 `{ title? }` for one that starts another agent. The [guide](/guides/record-messages-api-exchanges/) shows both.
 
