@@ -1,0 +1,53 @@
+---
+title: The record
+description: What a record holds, the events it is made of, the run model it folds into, and how version 1 grows.
+type: concepts
+---
+
+import { Code } from '@astrojs/starlight/components';
+import replaySample from '../../../../samples/concepts/replay.ts?raw';
+
+A record is what an agent did, as events in time order: `{ version: 1, source, title?, events }`. Folding the events
+gives the **run model**: the runs, the turns of each, the steps inside a turn, the asks where an agent waited on a
+person, and the documents it wrote, as they stood at any moment.
+
+| Record | What it is                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| Run    | One agent's piece of work, start to end. A run can fork into child runs, which join back.      |
+| Turn   | One speaker's contribution to a run: a person's message, an agent's reply, a system line.      |
+| Step   | One thing an agent did inside a turn: thought, read a file, ran a command. A tool call is one. |
+| Ask    | A moment an agent needs a person: an approval, a question, a permission.                       |
+| Doc    | A document an agent writes, in sections of blocks.                                             |
+
+## The source
+
+Every record names where it came from: `{ kind, version?, session? }`. The kind is one lowercase word, such as
+`claude-code`, `agent-sdk`, `snapshots` or `hand` for a record a person or a test wrote. `version` is the producing
+tool's version and `session` its session id, when the source gives them.
+
+## Folding
+
+`replay(record, until)` folds the events up to a moment. A turn's text arrives in pieces, appended or replaced; a step
+runs until it ends; an ask is open until it is answered or withdrawn. This record replayed a second after its read
+started shows the turn streaming and the read running:
+
+<Code code={replaySample} lang="ts" title="replay.ts" />
+
+It prints `streaming running ""`. The reducer ignores an event for an id it doesn't know, so a partial record still
+folds.
+
+## How version 1 grows
+
+The record only grows within version 1: a new optional field, or a new event type. A reader ignores a field or an event
+type it doesn't know, and the reducer reads a step kind it doesn't know as `tool`. A shape that changes is a major
+release and a `schema/v2/`. Each schema stands alone, so a tool can keep a copy and validate with it.
+
+## What a record leaves out
+
+A record holds no money, only what the agent did, and never the text an agent was told. Tool inputs and results are
+left out unless a reader is asked for them.
+
+## Related
+
+- [JSON contract](/reference/json/)
+- [Scrubbing](/concepts/scrubbing/)

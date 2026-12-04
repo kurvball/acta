@@ -1,0 +1,16 @@
+{
+  "cli": {
+    "record": "unreleased",
+    "record --title": "unreleased",
+    "record --details": "unreleased",
+    "record --compact": "unreleased",
+    "check": "unreleased",
+    "check --json": "unreleased",
+    "help": "unreleased",
+    "--version": "unreleased"
+  },
+  "json": {
+    "record": "unreleased",
+    "run-model": "unreleased"
+  }
+}

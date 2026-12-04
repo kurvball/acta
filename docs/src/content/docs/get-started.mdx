@@ -1,0 +1,40 @@
+---
+title: Get started
+description: Install Acta from its release tarball, record a Claude Code transcript, and fold the record in code.
+type: get-started
+---
+
+import { Code } from '@astrojs/starlight/components';
+import manifest from '../../../../package.json';
+
+export const install = `gh release download v${manifest.version} -R kurvball/acta -p '*.tgz'
+pnpm add ./kurvball-acta-${manifest.version}.tgz`;
+
+Acta isn't on npm. Each version is a GitHub Release of the private `kurvball/acta` repository with the package's tarball
+attached, so download it with the GitHub CLI and install the file. Node 22.18 or later runs the `acta` command.
+
+<Code code={install} lang="sh" title="Terminal" />
+
+Record a transcript. Claude Code keeps one per session, as a `.jsonl` file under `~/.claude/projects/`:
+
+```sh title="Terminal"
+pnpm exec acta record ~/.claude/projects/my-app/session.jsonl > session.json
+```
+
+The record is plain JSON. Read it, and fold it into the run model with `replay`:
+
+```ts title="read.ts"
+import { readFileSync } from 'node:fs';
+import { replay, type RunRecord } from '@kurvball/acta';
+
+const record = JSON.parse(readFileSync('session.json', 'utf8')) as RunRecord;
+for (const turn of replay(record).turns) console.log(turn.speaker.name, turn.steps.length);
+```
+
+A record made from a real session stays on the machine it was made on: scrubbing removes what has a recognisable shape,
+not everything private. [Scrubbing](/concepts/scrubbing/) says what it removes.
+
+## Next
+
+- [The record](/concepts/record/), for what the events hold.
+- [Record a transcript](/guides/record-a-transcript/), with every option.

@@ -1,0 +1,40 @@
+---
+title: Acta
+description: The record of an agent's run, one JSON format for what an agent did, with readers that write it from Claude Code and scrub it by default.
+type: overview
+---
+
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+Acta is the record of an agent's run: one JSON format for what an agent did, from its turns and tool calls to the asks
+where it waited on a person, the runs it forked and the documents it wrote. Its readers write that record from what an
+agent leaves behind, and scrub home folders, email addresses and secrets out of it by default. Acta runs nothing
+itself: no agent loop, no model call and no fetch.
+
+A Claude Code transcript becomes a record with one command, and the record is checked with another:
+
+```console title="Terminal"
+$ pnpm exec acta record session.jsonl > session.json
+Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.
+Scrubbed 0 home paths, 0 email addresses and 0 secrets.
+$ pnpm exec acta check session.json
+session.json passes: the schema takes it, and scrubbing changes nothing.
+```
+
+Fold the record with `replay`, and the run model says what was true at any moment: the runs, their turns and steps, the
+asks and the documents.
+
+<CardGrid>
+  <LinkCard title="Get started" href="/get-started/" description="Install Acta and record a first run." />
+  <LinkCard
+    title="The record"
+    href="/concepts/record/"
+    description="What a record holds, and how it grows."
+  />
+  <LinkCard
+    title="Scrubbing"
+    href="/concepts/scrubbing/"
+    description="What every reader removes, and what it can't."
+  />
+  <LinkCard title="JSON contract" href="/reference/json/" description="Every event and every field." />
+</CardGrid>
