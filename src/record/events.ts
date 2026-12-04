@@ -7,29 +7,66 @@ import type {
   RunState,
   Speaker,
   Step,
+  StepFile,
   StepState,
   TurnState,
+  Usage,
 } from './model.ts';
 
 export type RunEvent =
   | { type: 'run.started'; at: string; run: Omit<Run, 'state' | 'started' | 'ended'> & { state?: RunState } }
-  | { type: 'run.state'; at: string; run: string; state: RunState }
+  | { type: 'run.state'; at: string; run: string; state: RunState; reason?: string }
   | { type: 'run.activity'; at: string; run: string; activity: string | null }
   | {
       type: 'turn.started';
       at: string;
       turn: { id: string; run: string; speaker: Speaker; attachments?: Attachment[] };
     }
-  | { type: 'turn.text'; at: string; turn: string; text: string; mode: 'append' | 'replace' }
+  | {
+      type: 'turn.text';
+      at: string;
+      turn: string;
+      text: string;
+      mode: 'append' | 'replace';
+      response?: number;
+      partial?: boolean;
+    }
   | { type: 'turn.activity'; at: string; turn: string; activity: string | null }
-  | { type: 'turn.ended'; at: string; turn: string; state: Exclude<TurnState, 'streaming'> }
+  | {
+      type: 'turn.usage';
+      at: string;
+      turn: string;
+      response?: number;
+      id?: string;
+      model?: string;
+      provider?: string;
+      finish?: string;
+      usage: Usage;
+    }
+  | {
+      type: 'turn.ended';
+      at: string;
+      turn: string;
+      state: Exclude<TurnState, 'streaming'>;
+      reason?: string;
+      output?: unknown;
+    }
   | {
       type: 'step.started';
       at: string;
       turn: string;
-      step: Pick<Step, 'id' | 'label' | 'run'> & { kind: string };
+      step: Pick<Step, 'id' | 'label' | 'run' | 'tool' | 'slot'> & { kind: string };
     }
-  | { type: 'step.ended'; at: string; step: string; state: Exclude<StepState, 'running'>; detail?: string }
+  | {
+      type: 'step.ended';
+      at: string;
+      step: string;
+      state: Exclude<StepState, 'running'>;
+      detail?: string;
+      reason?: string;
+      exit?: number;
+      files?: StepFile[];
+    }
   | { type: 'ask.opened'; at: string; ask: Omit<Ask, 'state' | 'asked' | 'answer'> }
   | {
       type: 'ask.closed';
@@ -49,6 +86,7 @@ export const RUN_EVENT_TYPES = [
   'turn.started',
   'turn.text',
   'turn.activity',
+  'turn.usage',
   'turn.ended',
   'step.started',
   'step.ended',

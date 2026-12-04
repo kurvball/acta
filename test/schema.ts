@@ -7,7 +7,9 @@ const read = (name: string) =>
 const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: false });
 ajv.addSchema(read('run-model.schema.json'));
 ajv.addSchema(read('record.schema.json'));
+ajv.addSchema(read('canonical.schema.json'));
 
 export const validRecord = ajv.getSchema('https://acta.kurvball.ca/schema/v1/record.schema.json')!;
+export const validCanonical = ajv.getSchema('https://acta.kurvball.ca/schema/v1/canonical.schema.json')!;
 export const validModel = ajv.getSchema('https://acta.kurvball.ca/schema/v1/run-model.schema.json')!;
 export const errorsOf = (check: { errors?: unknown }) => JSON.stringify(check.errors, null, 2);

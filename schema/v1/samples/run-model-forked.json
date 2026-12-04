@@ -4,6 +4,7 @@
       "id": "9c4d22f3-forked",
       "title": "Compare the two checkouts",
       "model": "claude-opus-5-5",
+      "cwd": "~/shop",
       "state": "done",
       "started": "2026-01-15T11:50:02.000Z",
       "ended": "2026-01-15T11:50:26.000Z"
@@ -21,6 +22,7 @@
         "into": "9c4d22f3-forked",
         "quorum": "all"
       },
+      "cwd": "~/shop",
       "state": "done",
       "started": "2026-01-15T11:50:05.000Z",
       "ended": "2026-01-15T11:50:22.000Z"
@@ -38,6 +40,7 @@
         "into": "9c4d22f3-forked",
         "quorum": "each"
       },
+      "cwd": "~/shop",
       "state": "done",
       "started": "2026-01-15T11:50:05.000Z",
       "ended": "2026-01-15T11:50:18.000Z"
@@ -73,6 +76,14 @@
           "kind": "tool",
           "label": "Asked a sub-agent: Read the card checkout",
           "run": "9c4d22f3-forked/toolu_f1",
+          "tool": {
+            "name": "Agent",
+            "call": "toolu_f1"
+          },
+          "slot": {
+            "response": 1,
+            "call": 1
+          },
           "state": "ok",
           "started": "2026-01-15T11:50:05.000Z",
           "ended": "2026-01-15T11:50:22.000Z"
@@ -82,6 +93,14 @@
           "kind": "tool",
           "label": "Asked a sub-agent: Read the invoice checkout",
           "run": "9c4d22f3-forked/toolu_f2",
+          "tool": {
+            "name": "Agent",
+            "call": "toolu_f2"
+          },
+          "slot": {
+            "response": 1,
+            "call": 2
+          },
           "state": "ok",
           "started": "2026-01-15T11:50:05.000Z",
           "ended": "2026-01-15T11:50:06.000Z"
@@ -89,6 +108,16 @@
       ],
       "attachments": [],
       "started": "2026-01-15T11:50:05.000Z",
+      "said": [
+        {
+          "response": 1,
+          "text": "I'll look at both flows at once."
+        },
+        {
+          "response": 2,
+          "text": "\n\nThe two flows differ in one way that matters: the card flow retries twice, and the invoice flow never retries."
+        }
+      ],
       "ended": "2026-01-15T11:50:26.000Z"
     },
     {
@@ -133,6 +162,14 @@
           "id": "toolu_a1",
           "kind": "search",
           "label": "Found files matching apps/web/checkout/card/**/*.ts",
+          "tool": {
+            "name": "Glob",
+            "call": "toolu_a1"
+          },
+          "slot": {
+            "response": 1,
+            "call": 1
+          },
           "state": "ok",
           "started": "2026-01-15T11:50:09.000Z",
           "ended": "2026-01-15T11:50:11.000Z"
@@ -141,6 +178,14 @@
           "id": "toolu_a2",
           "kind": "read",
           "label": "Read apps/web/checkout/card/retry.ts",
+          "tool": {
+            "name": "Read",
+            "call": "toolu_a2"
+          },
+          "slot": {
+            "response": 2,
+            "call": 1
+          },
           "state": "ok",
           "started": "2026-01-15T11:50:14.000Z",
           "ended": "2026-01-15T11:50:16.000Z"
@@ -148,6 +193,12 @@
       ],
       "attachments": [],
       "started": "2026-01-15T11:50:09.000Z",
+      "said": [
+        {
+          "response": 3,
+          "text": "The card flow retries twice, then shows the payment form again with the error."
+        }
+      ],
       "ended": "2026-01-15T11:50:19.000Z"
     },
     {
@@ -164,6 +215,14 @@
           "id": "toolu_b1",
           "kind": "search",
           "label": "Searched for “PaymentFailed”",
+          "tool": {
+            "name": "Grep",
+            "call": "toolu_b1"
+          },
+          "slot": {
+            "response": 1,
+            "call": 1
+          },
           "state": "ok",
           "started": "2026-01-15T11:50:10.000Z",
           "ended": "2026-01-15T11:50:13.000Z"
@@ -171,6 +230,12 @@
       ],
       "attachments": [],
       "started": "2026-01-15T11:50:10.000Z",
+      "said": [
+        {
+          "response": 2,
+          "text": "The invoice flow never retries: it marks the order unpaid and emails the customer."
+        }
+      ],
       "ended": "2026-01-15T11:50:18.000Z"
     }
   ],

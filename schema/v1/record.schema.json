@@ -87,6 +87,93 @@
         "kind"
       ]
     },
+    "Tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "call": {
+          "type": "string"
+        },
+        "input": {}
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Slot": {
+      "type": "object",
+      "properties": {
+        "response": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "call": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "response",
+        "call"
+      ]
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheRead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWrite": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasoning": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": []
+    },
+    "StepFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "changed",
+            "removed",
+            "read"
+          ]
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "change"
+      ]
+    },
     "Choice": {
       "type": "object",
       "properties": {
@@ -541,6 +628,9 @@
                       "target"
                     ]
                   },
+                  "cwd": {
+                    "type": "string"
+                  },
                   "state": {
                     "$ref": "#/$defs/RunState"
                   }
@@ -580,6 +670,10 @@
               },
               "state": {
                 "$ref": "#/$defs/RunState"
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
               }
             },
             "required": [
@@ -705,6 +799,13 @@
                   "append",
                   "replace"
                 ]
+              },
+              "response": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "partial": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -753,6 +854,56 @@
           "if": {
             "properties": {
               "type": {
+                "const": "turn.usage"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turn": {
+                "type": "string",
+                "minLength": 1
+              },
+              "response": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "id": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "provider": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              },
+              "finish": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              },
+              "usage": {
+                "$ref": "#/$defs/Usage"
+              }
+            },
+            "required": [
+              "turn",
+              "usage"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "turn.ended"
               }
             },
@@ -778,7 +929,12 @@
                   "stopped",
                   "failed"
                 ]
-              }
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "output": {}
             },
             "required": [
               "turn",
@@ -825,6 +981,12 @@
                   "run": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "tool": {
+                    "$ref": "#/$defs/Tool"
+                  },
+                  "slot": {
+                    "$ref": "#/$defs/Slot"
                   }
                 },
                 "required": [
@@ -872,6 +1034,19 @@
               },
               "detail": {
                 "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "exit": {
+                "type": "integer"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/StepFile"
+                }
               }
             },
             "required": [
