@@ -83,6 +83,7 @@ export default defineConfig({
                 { label: 'Library API', link: '/reference/library/' },
                 { label: 'The canonical algorithm', link: '/reference/canonical/' },
                 { label: 'OpenTelemetry mapping', link: '/reference/opentelemetry/' },
+                { label: 'MCP and the skill', link: '/reference/mcp/' },
                 { label: 'Versions and releases', link: '/reference/versioning/' },
               ],
             },

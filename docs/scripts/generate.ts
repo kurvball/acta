@@ -284,5 +284,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   ]) {
     copyFileSync(join(ROOT, 'schema/v1', name), join(ROOT, 'docs/public/schema/v1', name));
   }
-  process.stdout.write('Wrote the CLI, JSON contract and changelog pages, and served the schemas.\n');
+  copyFileSync(join(ROOT, 'skill/acta/SKILL.md'), join(ROOT, 'docs/public/SKILL.md'));
+  process.stdout.write(
+    'Wrote the CLI, JSON contract and changelog pages, and served the schemas and the skill.\n',
+  );
 }

@@ -1,0 +1,50 @@
+---
+title: MCP and the skill
+description: The acta MCP server's tools, what each answers with, and the skill that teaches an agent Acta's loop.
+type: reference
+---
+
+import Since from '../../../components/Since.astro';
+
+<Since v="unreleased" />
+
+`acta mcp` is an MCP server on stdio, for an agent's client to start. It follows the family's
+[MCP and skills contract](https://rehearse.kurvball.ca/reference/mcp/): each tool is a command, named with its word,
+its arguments its options, and each answers with the JSON the command prints with `--json`, in `structuredContent`
+and as one line of text. Stdout carries only the protocol.
+
+## Tools
+
+| Tool        | Command                              | Answers with                                               | Arguments                                        |
+| ----------- | ------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------ |
+| `check`     | `acta check <file> --json`           | [`check.schema.json`](/reference/json/)                    | `file`, `strict`                                 |
+| `canonical` | `acta canonical <file> --json`       | [`canonical.schema.json`](/reference/json/#canonical-form) | `file`                                           |
+| `record`    | `acta record <transcript> --compact` | [`record.schema.json`](/reference/json/#record)            | `transcript`, `title`, `details`                 |
+| `otel`      | `acta otel <step> <file> --compact`  | OTLP/JSON spans, or a record                               | `step` (`export` or `import`), `file`, `content` |
+
+Every tool reads files and writes none, so each sets `readOnlyHint` and `idempotentHint`. A record that fails its
+check is a finding: the answer is `ok: false`, and `isError` is false. A refusal, such as a file that doesn't exist or
+an argument the tool doesn't take, sets `isError` and says why in its text.
+
+## Start the server
+
+A Claude Code project starts it from its `.mcp.json`, with the version the project installs:
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "acta": { "command": "npx", "args": ["--no-install", "acta", "mcp"] }
+  }
+}
+```
+
+## The skill
+
+`skill/acta/SKILL.md` ships in the package and is served at [`/SKILL.md`](/SKILL.md). It teaches the loop: record a
+run, check it before anyone else reads it, compare two runs by their canonical forms, and send a run to a tracing
+tool, each step through the MCP tool or the command with `--json`.
+
+## Related
+
+- [CLI](/reference/cli/)
+- [JSON contract](/reference/json/)
