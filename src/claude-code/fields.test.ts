@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '../record/events.ts';
 import { replay } from '../record/reduce.ts';
-import { fromClaudeCode } from './claude-code.ts';
+import { fromClaudeCode } from './transcript.ts';
 
 const at = (second: number) => `2026-01-15T12:00:${String(second).padStart(2, '0')}.000Z`;
 const base = { sessionId: 's1', version: '2.1.0', cwd: '/home/robin/shop' };

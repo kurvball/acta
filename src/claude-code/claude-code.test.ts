@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readLines, subagentsBeside } from '../cli/record.ts';
 import { errorsOf, validModel, validRecord } from '../../test/schema.ts';
-import { claudeCodeReader, fromClaudeCode } from './claude-code.ts';
+import { claudeCodeReader } from './claude-code.ts';
+import { fromClaudeCode } from './transcript.ts';
 import { reduce, replay } from '../record/reduce.ts';
 import { emptyModel } from '../record/model.ts';
 

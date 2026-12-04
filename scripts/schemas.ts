@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { fromClaudeCode } from '../src/claude-code/claude-code.ts';
+import { fromClaudeCode } from '../src/claude-code/transcript.ts';
 import { readLines, subagentsBeside } from '../src/cli/record.ts';
 import type { RunRecord } from '../src/record/events.ts';
 import { replay } from '../src/record/reduce.ts';

@@ -7,4 +7,5 @@ export {
   type InputRequest,
   type PermissionAnswer,
   type PermissionRequest,
+  type PromptOptions,
 } from './agent-sdk.ts';

@@ -1,5 +1,5 @@
 import type { RunEvent } from '../record/events.ts';
-import type { Attachment, RunState } from '../record/model.ts';
+import type { Attachment, RunState, Speaker } from '../record/model.ts';
 import { record, text, type Json } from './tools.ts';
 
 export interface Inside {
@@ -15,7 +15,13 @@ export interface Inside {
   heard: Set<string>;
   refusals: Map<string, string>;
   endTurn(owner: string, state: 'done' | 'stopped' | 'failed', reason?: string): void;
-  personTurn(owner: string, said: string, key: string, attachments: Omit<Attachment, 'id'>[]): void;
+  personTurn(
+    owner: string,
+    said: string,
+    key: string,
+    attachments: Omit<Attachment, 'id'>[],
+    speaker?: Speaker,
+  ): void;
   interrupt(): void;
   wake(): void;
   collect(given: string | undefined, act: () => void): RunEvent[];

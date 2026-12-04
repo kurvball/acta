@@ -1,7 +1,7 @@
 import { usageOf } from '../claude-code/lines.ts';
 import { blocks, clipped, record, resultText, text, type Json } from '../claude-code/tools.ts';
 import type { RunEvent, RunRecord, Source } from '../record/events.ts';
-import type { Attachment, Choice } from '../record/model.ts';
+import type { Attachment, Choice, Told } from '../record/model.ts';
 import { scrubJson } from '../scrub/scrub.ts';
 
 export interface CalledTool {
@@ -26,6 +26,7 @@ export interface MessagesOptions {
   details?: boolean;
   scrub?: boolean;
   partial?: boolean;
+  told?: Told;
   askOf?(call: CalledTool): AskShape | null | undefined;
   agentOf?(call: CalledTool): { title?: string } | null | undefined;
 }
@@ -112,7 +113,12 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
     emit({
       type: 'run.started',
       at,
-      run: { id: run, title: options.title ?? 'Messages API conversation', ...(name && { model: name }) },
+      run: {
+        id: run,
+        title: options.title ?? 'Messages API conversation',
+        ...(name && { model: name }),
+        ...(options.told && { told: options.told }),
+      },
     });
   };
   const wake = () => {

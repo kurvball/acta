@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { fromClaudeCode } from '../claude-code/claude-code.ts';
+import { fromClaudeCode } from '../claude-code/transcript.ts';
 import type { RunRecord } from '../record/events.ts';
 import { noneScrubbed, scrubJson, type Scrubbed } from '../scrub/scrub.ts';
 
