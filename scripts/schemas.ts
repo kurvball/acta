@@ -9,6 +9,7 @@ import { twin } from '../test/records/twins.ts';
 import { tidy } from '../test/records/agent-sdk.ts';
 import { exchanges } from '../test/records/messages.ts';
 import { fromMessages } from '../src/messages/messages.ts';
+import { toOtlp } from '../src/otel/export.ts';
 import {
   ASK_STATES,
   ASK_WAITING,
@@ -390,5 +391,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(`${folder}samples`, { recursive: true });
   for (const [name, sample] of Object.entries(samples()))
     writeFileSync(`${folder}samples/${name}`, `${JSON.stringify(sample, null, 2)}\n`);
+  mkdirSync(`${folder}samples/otel`, { recursive: true });
+  writeFileSync(`${folder}samples/otel/agent-sdk.otlp.json`, `${JSON.stringify(toOtlp(tidy), null, 2)}\n`);
   process.stdout.write('Wrote the record and run model schemas in schema/v1/, and their samples.\n');
 }
