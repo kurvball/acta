@@ -11,11 +11,11 @@
     "canonical": "0.2.0",
     "canonical --json": "0.2.0",
     "check --strict": "0.2.0",
-    "otel export": "unreleased",
-    "otel export --content": "unreleased",
-    "otel export --compact": "unreleased",
-    "otel import": "unreleased",
-    "otel import --compact": "unreleased"
+    "otel export": "0.4.0",
+    "otel export --content": "0.4.0",
+    "otel export --compact": "0.4.0",
+    "otel import": "0.4.0",
+    "otel import --compact": "0.4.0"
   },
   "json": {
     "record": "0.1.0",
