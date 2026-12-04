@@ -37,8 +37,9 @@ As in the conventions, content is opt-in: `{ content: true }` or `--content` put
 a person, the agent or a tool wrote. Without content, the spans hold no turn text, run or document titles, fork
 reasons, activity words, step labels, tool inputs, results or details, structured output, what an ask said, its risk
 or suggested rules, an answer's words or who gave it, a person's name, attachment names, document sections, todo text,
-or the record's title, and an event type version 1 doesn't know keeps only its type and time. What stays is structure:
-ids, kinds, states, reason words, tool and model names, numbers, times and paths.
+or the record's title, and an event type version 1 doesn't know keeps only its type and time. What stays is structure: ids, kinds (a document's `kind` included), states, reason words, tool and model names, an
+agent's name as a speaker, who an ask is `from` (an agent, or an MCP server's name), numbers, times, and every path: a
+run's folder, a blocked path, the files a step changed and those a checkpoint holds.
 
 With content, a `chat` span also carries `gen_ai.input.messages` (the person's words, on the first call after them) and
 `gen_ai.output.messages` (the response's text and its `tool_call` parts), and an `execute_tool` span
