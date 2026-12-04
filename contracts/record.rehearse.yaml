@@ -1,5 +1,6 @@
 name: A transcript's record, as acta record prints it
 describe: The forked synthetic Claude Code transcript and its two sub-agents, recorded and scrubbed. A field that changes here changes for every reader of the record. The fixture's times are fixed, so they are kept.
+contract: true
 covers:
   [
     'src/claude-code/claude-code.ts',

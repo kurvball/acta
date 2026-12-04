@@ -1,5 +1,6 @@
 name: A record that passes, as acta check --json --strict prints it
 describe: The synthetic Agent SDK run, checked against its schema and for what scrubbing would remove, strictly. A field that changes here changes for every tool that reads acta check --json, as check.schema.json describes it.
+contract: true
 covers: ['src/cli/check.ts', 'src/cli/strict.ts', 'src/cli/acta.ts', 'schema/v1/record.schema.json']
 run: node src/cli/acta.ts check schema/v1/samples/record-agent-sdk.json --json --strict > "{{output}}/check.json"
 output:

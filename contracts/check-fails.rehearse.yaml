@@ -1,5 +1,6 @@
 name: A record that fails, as acta check --json prints it
 describe: A record whose title holds an email address and whose run has no title, checked. acta check prints its answer and exits 1, and both are the contract; a crash shows as a difference in either.
+contract: true
 covers:
   [
     'src/cli/check.ts',
