@@ -1,0 +1,68 @@
+---
+title: Record Messages API exchanges
+description: Turn an app's Messages API requests and responses, whole or streamed, into an Acta record with its tool calls, asks and agents.
+type: guides
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Record a conversation an app holds with Claude through the Messages API, from the requests and responses it logs.
+
+**Before you start:** Acta installed, as [Get started](/get-started/) says, and the requests and responses, or the
+stream events, your app sent and got back.
+
+<Steps>
+
+1. **Read a logged conversation.** Each exchange is a request, its response and when they happened. A request holds
+   the whole conversation so far; the reader takes only the messages it hasn't seen:
+
+   ```ts title="record.ts"
+   import { fromMessages } from '@kurvball/acta/messages';
+
+   const record = fromMessages([
+     { request: { messages }, response, sent: '2026-01-15T12:00:00Z', at: '2026-01-15T12:00:02Z' },
+   ]);
+   ```
+
+   A person's message is a person turn. The responses until the model stops are one agent turn: its text by response,
+   its thinking as `think` steps, each tool call a step with its slot, and each response's usage, model and finish.
+   `end_turn` ends the turn `done`, `max_tokens` ends it `failed` with the reason `max-tokens`, and `refusal` ends it
+   `failed` with `refusal`. A tool result in the next request ends its step.
+
+2. **Say which of your tools ask a person and which start an agent.** The API doesn't know, so two callbacks tell the
+   reader:
+
+   ```ts title="record.ts"
+   const record = fromMessages(exchanges, {
+     askOf: (tool) => (tool.name === 'ask_person' ? { says: String(tool.input.question) } : null),
+     agentOf: (tool) => (tool.name === 'research' ? { title: `Research ${tool.input.topic}` } : null),
+   });
+   ```
+
+   An ask opens with its step and closes with the tool's result as its answer. An agent's call starts a run forked from
+   its step, which ends when the result comes back.
+
+3. **Or read as the app runs.** `messagesReader` takes each request, then the response, or the stream's events one by
+   one, and returns the events each adds:
+
+   ```ts title="app.ts"
+   import { messagesReader } from '@kurvball/acta/messages';
+
+   const reader = messagesReader();
+   events.push(...reader.request(params, new Date().toISOString()));
+   for await (const event of client.messages.stream(params)) events.push(...reader.stream(event));
+   events.push(...reader.end());
+   ```
+
+   A streamed response gives the same events as the whole one, each text block whole once its message stops.
+   `partial: true` adds the text deltas as `partial` text for a live view, outside the scrubbing guarantee.
+
+</Steps>
+
+The system prompt is never recorded, and tool inputs and results only with `details: true`. Every string is scrubbed
+unless `scrub: false`.
+
+## Related
+
+- [The record](/concepts/record/)
+- [Library API](/reference/library/)

@@ -5,7 +5,7 @@
 
 Acta is the record of an agent's run: one JSON format for what an agent did, from its turns and tool calls to the asks
 where it waited on a person, the runs it forked and the documents it wrote. Its readers write that record from Claude
-Code and Agent SDK transcripts and from whole-text snapshots, and scrub home folders, email addresses and secrets out of
+Code transcripts, a live Agent SDK stream, Messages API exchanges and whole-text snapshots, and scrub home folders, email addresses and secrets out of
 it by default. Acta runs nothing itself: no agent loop, no model call, no fetch.
 
 ```console title="Terminal"

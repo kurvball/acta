@@ -1,0 +1,89 @@
+---
+title: Record an Agent SDK run
+description: Record a run your own host drives through Claude's Agent SDK, with the prompt, the permission asks and the checkpoints the stream doesn't carry.
+type: guides
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Record what an agent does in a host you build on Claude's Agent SDK, as it happens.
+
+**Before you start:** Acta installed, as [Get started](/get-started/) says, and a host that calls the Agent SDK's
+`query()`. Acta doesn't depend on the SDK: it reads the messages the host passes it.
+
+The SDK's stream carries most of a run: the session's folder and model, each response, every tool call and result,
+sub-agents, compaction and background tasks. Some facts happen in the host instead, so the host tells the reader:
+the person's prompt, the permission asks it answers in `canUseTool`, checkpoints and rewinds, and interrupts.
+
+<Steps>
+
+1. **Make a reader for the run.** It scrubs every event it returns, unless `scrub: false`:
+
+   ```ts title="host.ts"
+   import { agentSdkReader } from '@kurvball/acta/agent-sdk';
+
+   const reader = agentSdkReader({ person: 'Robin' });
+   const events = [];
+   ```
+
+2. **Tell it the prompt, then read each message of the stream.** The prompt comes from the host, so the reader ignores
+   the person's messages the stream echoes back:
+
+   ```ts title="host.ts"
+   events.push(...reader.prompt(prompt));
+   for await (const message of query({ prompt, options })) {
+     events.push(...reader.read(message, new Date().toISOString()));
+   }
+   events.push(...reader.end());
+   ```
+
+3. **Tell it each permission ask and its answer**, around the host's own `canUseTool`. The request names the tool call
+   it is for, so the ask belongs to that step:
+
+   ```ts title="host.ts"
+   const canUseTool = async (tool, input, asked) => {
+     events.push(...reader.asked({ id: asked.requestId, tool, input, ...asked }));
+     const answer = await askThePerson(tool, input, asked);
+     events.push(...reader.answered(asked.requestId, answer));
+     return answer;
+   };
+   ```
+
+   A denied step ends `refused`. A rule's or a classifier's denial asks nobody: the stream says so, and the reader ends
+   the step `refused` with the decision's kind as its `reason`, without an ask. `AskUserQuestion` and `ExitPlanMode`
+   open their asks from the tool call itself, so the reader ignores `asked` for them.
+
+4. **Tell it what else happens in the host.** An MCP server's request for input is an ask too; a checkpoint, a rewind
+   and an interrupt each have their own call:
+
+   ```ts title="host.ts"
+   events.push(
+     ...reader.asked({ kind: 'input', id, message: request.message, serverName: request.serverName }),
+   );
+   events.push(...reader.answered(id, { action: 'accept', content }));
+   events.push(...reader.checkpoint(userMessageId, ['src/total.ts']));
+   events.push(...reader.restored(userMessageId));
+   events.push(...reader.interrupted());
+   ```
+
+5. **Write the record.** Name its source, and check it:
+
+   ```ts title="host.ts"
+   const record = { version: 1, source: reader.source, events };
+   ```
+
+   ```console title="Terminal"
+   $ pnpm exec acta check run.json --strict
+   ```
+
+</Steps>
+
+Tool inputs, an answer's changed input and an MCP form's content are recorded only with `details: true`. Text streams
+whole: each text block reaches the record when its message ends. For a live view, `partial: true` adds the stream's
+text deltas as `partial` text, which falls outside the scrubbing guarantee; leave it off for a record you keep.
+
+## Related
+
+- [The record](/concepts/record/)
+- [Library API](/reference/library/)
+- [Scrubbing](/concepts/scrubbing/)
