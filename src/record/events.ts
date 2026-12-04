@@ -29,7 +29,6 @@ export type RunEvent =
       text: string;
       mode: 'append' | 'replace';
       response?: number;
-      partial?: boolean;
     }
   | { type: 'turn.activity'; at: string; turn: string; activity: string | null }
   | {

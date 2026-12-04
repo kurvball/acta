@@ -256,7 +256,7 @@ export function canonicalSchema(): Schema {
         asks: list(ref('Ask')),
         docs: list(ref('Doc')),
       },
-      ['id', 'title', 'state', 'turns', 'asks', 'docs'],
+      ['id', 'state', 'turns', 'asks', 'docs'],
     ),
     Turn: object(
       {
@@ -406,7 +406,6 @@ export function recordSchema(): Schema {
         text: string,
         mode: oneOf(['append', 'replace']),
         response: { type: 'integer', minimum: 1 },
-        partial: { type: 'boolean' },
       },
       ['turn', 'text', 'mode'],
     ),

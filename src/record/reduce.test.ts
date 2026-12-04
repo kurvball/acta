@@ -166,4 +166,24 @@ describe('what a run was told', () => {
     ])
       expect(validRecord(recordingOf({ told: wrong }))).toBe(false);
   });
+
+  it('keeps text by response in response order, and reads a call without a response as the last', () => {
+    const turn = replay([
+      { type: 'run.started', at: at(0), run: { id: 'r', title: 'Answer' } },
+      {
+        type: 'turn.started',
+        at: at(0),
+        turn: { id: 't', run: 'r', speaker: { kind: 'agent', name: 'Claude' } },
+      },
+      { type: 'turn.text', at: at(1), turn: 't', text: 'second', mode: 'append', response: 2 },
+      { type: 'turn.text', at: at(1), turn: 't', text: 'first', mode: 'append', response: 1 },
+      { type: 'turn.usage', at: at(2), turn: 't', finish: 'end_turn', usage: { output: 1 } },
+      { type: 'turn.usage', at: at(3), turn: 't', response: 2, finish: 'tool_use', usage: { output: 2 } },
+    ]).turns[0]!;
+    expect(turn.said).toEqual([
+      { response: 1, text: 'first' },
+      { response: 2, text: 'second' },
+    ]);
+    expect(turn).toMatchObject({ finish: 'end_turn', usage: { output: 3 } });
+  });
 });

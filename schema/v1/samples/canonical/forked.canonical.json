@@ -7,7 +7,6 @@
       "id": "r1",
       "model": "claude-opus-5-5",
       "state": "done",
-      "title": "Compare the two checkouts",
       "turns": [
         {
           "id": "r1/t1",

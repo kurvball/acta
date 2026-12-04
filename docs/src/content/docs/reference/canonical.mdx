@@ -21,71 +21,95 @@ Fold the events in order into the run model, as `replay` does:
 - an event for an id that isn't known yet (a turn of an unknown run, a step of an unknown turn) is ignored, and so is
   an event of a type version 1 doesn't know;
 - `run.started`, `turn.started` and `step.started` for an id already known are ignored;
-- `turn.text` appends or replaces the turn's text; with a `response`, it appends to, or starts, that response's piece of
-  `said`, and a `replace` empties `said` first;
-- `turn.usage` adds a call to the turn, or replaces the call with the same `id` (else the same `response`); the turn's
-  `model` and `finish` are those of its last call, by `response`, that names one;
+- `turn.text` appends to or replaces the turn's text; with a `response`, it appends to that response's piece of `said`,
+  or starts the piece, keeping `said` in response order, and a `replace` empties `said` first;
+- `turn.usage` adds a call to the turn, or merges into the call with the same `id` (else the same `response`), each
+  field it gives replacing the call's;
+- a turn's `model` and `finish` are those of its last call that names one, with calls ordered by `response`, calls
+  without one after those with one, and calls with the same place in the order they arrived;
 - `turn.ended` ends every step of the turn still running as `failed`, and sets the turn's `state`, `reason` and
   `output`;
 - `step.ended` sets the step's `state`, `detail`, `reason`, `exit` and `files`;
 - `ask.opened` for an ask that is closed opens it again, without its answer; for an open ask it changes nothing;
+- `ask.closed` sets the ask's `state`, and its answer when the event carries one;
 - `run.state` sets the run's `state`, and its `reason` only when the state is `failed` or `stopped`;
 - `doc.set` replaces the whole document.
 
 ## 2. Name everything by structure
 
-Never by a source's own ids, and never by the order things arrived.
+Never by a source's own ids. Where structure can't tell two things apart, their content does; the order things arrived
+decides only between things with the same content, and in the few places below that say so.
 
 1. **Root runs** (no `parent`, or a `parent` that isn't a run started before them) are `r1`, `r2`… in content order.
-2. **Turns** of a run are `<run>/t1`, `<run>/t2`… in the order they started.
+2. **Turns** of a run are `<run>/t1`, `<run>/t2`… in the order they started: a run's turns follow one another.
 3. **Steps** of a turn: a step with a `slot` is `<turn>/s<response>.<call>`; a step without one is `<turn>/s<n>`, its
-   place among the slotless steps of its turn. `think` steps get no id: they are set aside.
+   place among the slotless steps of its turn, in the order they started. `think` steps get no id: they are set aside.
 4. **Runs a step started** (their `fork.step` names a step the form named) are `<step>/r1`, `<step>/r2`… in content
    order. **Other child runs** are `<parent>/r1`… in content order.
-5. **Asks** raised by a step are `<step>/a1`, `<step>/a2`… in the order they opened. Asks with no step, or a step
-   the form didn't name, are `<run>/a1`… in the order they opened.
+5. **Asks** raised by a step are `<step>/a1`, `<step>/a2`… in the order they opened: a step's asks open one after
+   another. Asks with no step, or a step the form didn't name, are `<run>/a1`… in the order they opened.
 6. **Documents** whose id holds a `/` or `\` keep it, with [paths rewritten](#5-rewrite-paths). Other documents of a
-   run are `<run>/d1`… in the order they were first set; those of no run, or of a run the record doesn't hold, are
-   `d1`… at the top.
-7. **Content order** sorts by a key: the JSON array `[title, text of the run's first turn, sketch]`, where the sketch
-   lists each turn as `[speaker kind, trimmed text, [[step kind, tool name], …]]` without `think` steps, every object
-   with its keys sorted and no whitespace. Keys compare by code unit, never by locale, and runs with equal keys keep
-   the order they started in.
+   run are `<run>/d1`… in the order of their content: each document's form with the id `?`, written as in
+   [rule 6](#6-write-it). Those of no run, or of a run the record doesn't hold, are `d1`… at the top.
+7. **Content order** sorts runs by a key, the JSON array `[title, text, sketch, turns]`:
+   - `title` is the run's title, or `""` when it has none or is a root run;
+   - `text` is the trimmed text of the run's first turn, or `""`;
+   - `sketch` lists each turn as `[speaker kind, trimmed text, [[step kind, tool name], …]]`, without `think` steps,
+     with `""` for a step with no tool;
+   - `turns` is the run's turns in their form ([rule 3](#3-keep-and-set-aside)) with `?` as the run's id, so steps are
+     `?/t1/s1.1`, a step's `run` is left out, and only the run's own `cwd` is rewritten.
+
+   The key is written as in [rule 6](#6-write-it), on one line, and keys compare by UTF-16 code unit, never by
+   locale. Runs with equal keys keep the order they started in.
+
 8. **Every field that names an id** takes the new id: `parent`, `fork.step`, `join.into`, a step's `run`, `ask.step`,
    a quote block's `run`. A field that names an id the form didn't name is left out, and so are a root run's `parent`
-   and a `join` whose `into` it didn't name. `fork.group` becomes the starting step's id without its `.<call>`, so runs started together
-   share it.
+   and a `join` whose `into` it didn't name. `fork.group` becomes the starting step's id without its `.<call>`, so
+   runs started together share it.
 
 ## 3. Keep, and set aside
 
-**Kept:** a run's `title`, `state`, `reason`, `model`, `told`, `fork` and `join`; a turn's speaker (`kind`, `name`),
-trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output` and attachment names; a
-step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's `name` and `input`, `state`,
-`reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices`, `other`, `risk`, `command`, `waiting`,
-`state` and its answer's `choice`, `text` and `by`; a document's `title`, `kind`, `state` and sections (`heading`,
-`state`, `before`, `blocks`).
+**Kept:** a run's `title` (except a root run's), `state`, `reason`, `model`, `told`, `fork` and `join`; a turn's
+speaker (`kind`, `name`), trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output`
+and attachment names; a step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's
+`name` and `input`, `state`, `reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices` (`id`,
+`label`, `intent`), `other`, `risk`, `command`, `waiting`, `state` and its answer's `choice`, `text` and `by`; a
+document's `title`, `kind`, `state` and sections (`heading`, `state`, `before`, `blocks` whole).
 
-**Set aside:** every time; every usage count and call; response and call ids; the source; the record's title; step
-labels; `think` steps altogether; a run's `activity` and `cwd`; section ids. A field left out of the record is left out
-of the form.
+**Set aside:** every time; every usage count and call; response and call ids; the source; the record's title and a
+root run's, since they name the session rather than the work; step labels; `think` steps altogether; a run's
+`activity` and `cwd`; section ids.
+
+**Lists and empty fields:** `runs`, `docs`, a run's `turns`, `asks` and `docs`, a turn's `steps` and `text`, an ask's
+`choices`, a document's `sections` and a section's `blocks` are always written, empty when there is nothing. `said` and
+`attachments` are written only when they hold something. Any other field left out of the record is left out of the
+form.
 
 ## 4. Order
 
-Runs by id, by code unit. Turns in order. Steps by `(response, call)`, slotless steps after them in their order. Asks
-of each run: those raised by a step first, then the rest.
+Runs by id, by UTF-16 code unit. Turns in the order they started. Steps by `(response, call)`, slotless steps after
+them in the order they started. Asks of each run: those raised by a step, in the order of their steps in the form and
+then in the order they opened, followed by the rest in the order they opened. Documents of a run, and those at the top:
+those whose id is a path first, by id, then the rest by number.
 
 ## 5. Rewrite paths
 
 Every run's `cwd`, longest first, is replaced in every kept string, document ids included: by `.` in the run's own
 form, and by `<run id>:` in another run's or in a document of no run. When runs share a folder, a run's own wins, then
-the run whose id comes first by code unit. It is replaced only where it stands at a string's start or after a space, a quote, `=`,
-`(`, `[`, `,` or `;`, and is followed by the end, `/`, `\`, a space, a quote, `)`, `]`, `,`, `;` or `:`. So
-`/srv/a/shop` never rewrites `/srv/a/shop2`.
+the run whose id comes first by UTF-16 code unit.
+
+A folder is replaced only where it starts the string or follows whitespace (`\s` in a JavaScript regular expression),
+`file://`, or one of `"` `'` `` ` `` `=` `(` `[` `{` `,` `;` `:` `<` `>` `|`. It must be followed by the end of the
+string, whitespace, one of `/` `\` `"` `'` `` ` `` `)` `]` `}` `,` `;` `:` `<` `>` `|`, or a `.` that ends the string
+or comes before whitespace. So `/srv/a/shop` never rewrites `/srv/a/shop2`, `/srv/a/shop.git` or `/mnt/srv/a/shop`.
+
+Some paths stay as they were, and two runs that hold them differ: a folder written another way (Claude Code's project
+folder name `-srv-a-shop`, a path through a link or with `..`), and a folder inside a word.
 
 ## 6. Write it
 
-Write the form as JSON with every object's keys sorted by code unit. `acta canonical` prints it indented, and
-`--json` prints it on one line; both parse to the same value.
+Write the form as JSON with every object's keys sorted by UTF-16 code unit. `acta canonical` prints it indented, and
+`--json` prints it on one line with no whitespace; both parse to the same value.
 
 ## Test vectors
 

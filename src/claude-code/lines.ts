@@ -42,7 +42,9 @@ export function filesOf(tool: string, input: Json, line: Json): StepFile[] | und
       else if (row.startsWith('-')) removed += 1;
     }
   const created = tool === 'Write' && text(result?.type) === 'create';
-  if (created && hunks.length === 0) added = text(input.content).split('\n').length;
+  const content = text(input.content);
+  if (created && hunks.length === 0)
+    added = content === '' ? 0 : content.split('\n').length - (content.endsWith('\n') ? 1 : 0);
   return [
     {
       path,

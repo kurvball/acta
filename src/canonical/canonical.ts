@@ -12,8 +12,8 @@ export interface Canonical {
   docs: Json[];
 }
 
-const PATH_START = '(?<=^|[\\s"\'`=(\\[,;])';
-const PATH_END = '(?=$|[/\\\\\\s"\'`)\\],;:])';
+const PATH_START = '(?<=^|[\\s"\'`=(\\[{,;:<>|]|file://)';
+const PATH_END = '(?=$|[/\\\\\\s"\'`)\\]},;:<>|]|\\.(?:$|\\s))';
 
 const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -86,10 +86,8 @@ function canonStep(step: Step, id: string, run: string, context: Context): Json 
   );
 }
 
-function canonTurn(turn: Turn, id: string, run: string, context: Context): Json {
-  const steps: Json[] = [];
-  let slotless = 0;
-  const ordered = turn.steps
+function orderedSteps(turn: Turn): Step[] {
+  return turn.steps
     .filter((step) => step.kind !== 'think')
     .map((step, place) => ({ step, place }))
     .sort((a, b) => {
@@ -99,8 +97,14 @@ function canonTurn(turn: Turn, id: string, run: string, context: Context): Json 
       if (x) return -1;
       if (y) return 1;
       return a.place - b.place;
-    });
-  for (const { step } of ordered) {
+    })
+    .map(({ step }) => step);
+}
+
+function canonTurn(turn: Turn, id: string, run: string, context: Context): Json {
+  const steps: Json[] = [];
+  let slotless = 0;
+  for (const step of orderedSteps(turn)) {
     if (!step.slot) slotless += 1;
     steps.push(canonStep(step, context.ids.get(step.id) ?? stepIdOf(id, step, slotless), run, context));
   }
@@ -109,7 +113,9 @@ function canonTurn(turn: Turn, id: string, run: string, context: Context): Json 
       id,
       speaker: { kind: turn.speaker.kind, name: turn.speaker.name },
       text: turn.text.trim(),
-      said: turn.said?.map((each) => compact({ response: each.response, text: each.text.trim() })),
+      said: turn.said?.length
+        ? turn.said.map((each) => compact({ response: each.response, text: each.text.trim() }))
+        : undefined,
       state: turn.state,
       reason: turn.reason,
       model: turn.model,
@@ -180,9 +186,16 @@ function assignIds(model: RunModel, context: Context): void {
     model.runs.filter((run, at) =>
       parent === undefined ? isRoot(run, at) : !isRoot(run, at) && run.parent === parent,
     );
-  const contentKey = (run: Run): string => sortedJson([run.title, firstText(model, run), sketch(model, run)]);
+  const contentKey = (run: Run, root: boolean): string =>
+    sortedJson([
+      root ? '' : run.title,
+      firstText(model, run),
+      sketch(model, run),
+      placeholderTurns(model, run),
+    ]);
   const name = (runs: Run[], prefix: string): void => {
-    const sorted = [...runs].sort((a, b) => byCodeUnit(contentKey(a), contentKey(b)));
+    const keys = new Map(runs.map((run) => [run.id, contentKey(run, prefix === '')]));
+    const sorted = [...runs].sort((a, b) => byCodeUnit(keys.get(a.id)!, keys.get(b.id)!));
     sorted.forEach((run, at) => {
       const id = `${prefix}r${at + 1}`;
       context.ids.set(run.id, id);
@@ -214,6 +227,27 @@ function assignIds(model: RunModel, context: Context): void {
   name(childrenOf(undefined), '');
 }
 
+function placeholderTurns(model: RunModel, run: Run): Json[] {
+  const own: Context = { model, ids: new Map(), folders: run.cwd ? [{ cwd: run.cwd, run: run.id }] : [] };
+  return model.turns
+    .filter((turn) => turn.run === run.id)
+    .map((turn, at) => canonTurn(turn, `?/t${at + 1}`, run.id, own));
+}
+
+function docsOf(docs: Doc[], own: string, prefix: string, context: Context): Json[] {
+  const pathed = docs
+    .filter((doc) => isPath(doc.id))
+    .map((doc) => ({ doc, id: rewritePaths(doc.id, own, context) }))
+    .sort((a, b) => byCodeUnit(a.id, b.id))
+    .map(({ doc, id }) => canonDoc(doc, id, own, context));
+  const named = docs
+    .filter((doc) => !isPath(doc.id))
+    .map((doc) => ({ doc, key: sortedJson(canonDoc(doc, '?', own, context)) }))
+    .sort((a, b) => byCodeUnit(a.key, b.key))
+    .map(({ doc }, at) => canonDoc(doc, `${prefix}d${at + 1}`, own, context));
+  return [...pathed, ...named];
+}
+
 function sketch(model: RunModel, run: Run): unknown[] {
   return model.turns
     .filter((turn) => turn.run === run.id)
@@ -243,7 +277,18 @@ export function canonical(record: Readable | RunEvent[]): Canonical {
         .map((turn) => canonTurn(turn, context.ids.get(turn.id)!, run.id, context));
       const asks = model.asks.filter((ask) => ask.run === run.id);
       const stepOf = (ask: Ask): string | undefined => (ask.step ? context.ids.get(ask.step) : undefined);
-      const ordered = [...asks.filter(stepOf), ...asks.filter((ask) => !stepOf(ask))];
+      const places = new Map(
+        model.turns
+          .filter((turn) => turn.run === run.id)
+          .flatMap((turn) => orderedSteps(turn))
+          .map((step, place) => [step.id, place]),
+      );
+      const raised = asks
+        .map((ask, opened) => ({ ask, opened }))
+        .filter(({ ask }) => stepOf(ask))
+        .sort((a, b) => places.get(a.ask.step!)! - places.get(b.ask.step!)! || a.opened - b.opened)
+        .map(({ ask }) => ask);
+      const ordered = [...raised, ...asks.filter((ask) => !stepOf(ask))];
       const numbered = new Map<string, number>();
       const askIds = ordered.map((ask) => {
         const place = stepOf(ask) ?? id;
@@ -251,21 +296,19 @@ export function canonical(record: Readable | RunEvent[]): Canonical {
         numbered.set(place, n);
         return canonAsk(ask, `${place}/a${n}`, run.id, context);
       });
-      let unnamed = 0;
-      const docs = model.docs
-        .filter((doc) => doc.run === run.id)
-        .map((doc) => {
-          if (isPath(doc.id)) return canonDoc(doc, rewritePaths(doc.id, run.id, context), run.id, context);
-          unnamed += 1;
-          return canonDoc(doc, `${id}/d${unnamed}`, run.id, context);
-        });
+      const docs = docsOf(
+        model.docs.filter((doc) => doc.run === run.id),
+        run.id,
+        `${id}/`,
+        context,
+      );
       return {
         sort: id,
         value: deepPaths(
           compact({
             id,
             parent: isRoot(run, at) ? undefined : context.ids.get(run.parent!),
-            title: run.title,
+            title: isRoot(run, at) ? undefined : run.title,
             state: run.state,
             reason: run.reason,
             model: run.model,
@@ -293,14 +336,12 @@ export function canonical(record: Readable | RunEvent[]): Canonical {
     })
     .sort((a, b) => byCodeUnit(a.sort, b.sort))
     .map(({ value }) => value);
-  let unnamed = 0;
-  const loose = model.docs
-    .filter((doc) => !doc.run || !context.ids.has(doc.run))
-    .map((doc) => {
-      if (isPath(doc.id)) return canonDoc(doc, rewritePaths(doc.id, '', context), '', context);
-      unnamed += 1;
-      return canonDoc(doc, `d${unnamed}`, '', context);
-    });
+  const loose = docsOf(
+    model.docs.filter((doc) => !doc.run || !context.ids.has(doc.run)),
+    '',
+    '',
+    context,
+  );
   return { version: CANONICAL_VERSION, runs, docs: loose };
 }
 

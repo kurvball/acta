@@ -68,9 +68,10 @@ function withCall(turn: Turn, event: Extract<RunEvent, { type: 'turn.usage' }>):
   );
   const calls =
     same === -1 ? [...before, call] : before.map((each, at) => (at === same ? { ...each, ...call } : each));
+  const rank = (each: Call): number => each.response ?? Number.MAX_SAFE_INTEGER;
   const ordered = calls
     .map((each, place) => ({ each, place }))
-    .sort((x, y) => (x.each.response ?? 0) - (y.each.response ?? 0) || x.place - y.place)
+    .sort((x, y) => rank(x.each) - rank(y.each) || x.place - y.place)
     .map(({ each }) => each);
   const next: Turn = { ...turn, calls, usage: totalOf(calls) };
   for (const key of ['model', 'provider', 'finish'] as const) {
@@ -91,7 +92,9 @@ function withText(turn: Turn, event: Extract<RunEvent, { type: 'turn.text' }>): 
   const at = before.findIndex((each) => each.response === event.response);
   const said =
     at === -1
-      ? [...before, { response: event.response, text: event.text }]
+      ? [...before, { response: event.response, text: event.text }].sort(
+          (x, y) => (x.response ?? 0) - (y.response ?? 0),
+        )
       : before.map((each, index) => (index === at ? { ...each, text: each.text + event.text } : each));
   return { ...turn, text, said };
 }

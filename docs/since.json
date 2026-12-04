@@ -19,7 +19,6 @@
     "field run.started.run.cwd": "unreleased",
     "field run.state.reason": "unreleased",
     "field turn.text.response": "unreleased",
-    "field turn.text.partial": "unreleased",
     "event turn.usage": "unreleased",
     "field turn.ended.reason": "unreleased",
     "field turn.ended.output": "unreleased",

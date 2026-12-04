@@ -52,6 +52,8 @@ the record wrote as the step's `ownKind`.
 | `claudeCodeReader(options?)`      | Reads a transcript line by line as it grows, and returns each line's events, scrubbed unless `scrub: false`; its `source` is the record's source from the lines read so far |
 
 Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`.
+`fromClaudeCode` takes a sub-agent's folder from its own lines; `claudeCodeReader`, reading line by line, gives it the
+folder its parent had when it started it.
 
 ## `@kurvball/acta/snapshots`
 

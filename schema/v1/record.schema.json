@@ -803,9 +803,6 @@
               "response": {
                 "type": "integer",
                 "minimum": 1
-              },
-              "partial": {
-                "type": "boolean"
               }
             },
             "required": [

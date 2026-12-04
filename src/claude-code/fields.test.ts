@@ -147,4 +147,33 @@ describe('what the transcript reader records of each call', () => {
     expect(limited.turns[1]).toMatchObject({ state: 'failed', reason: 'max-turns' });
     expect(limited.runs[0]).toMatchObject({ state: 'failed', reason: 'max-turns' });
   });
+
+  it('counts a new file’s lines, and takes a sub-agent’s folder from its own lines', () => {
+    const record = fromClaudeCode(
+      [
+        person(1, 'Write it'),
+        assistant(2, 'm1', {
+          type: 'tool_use',
+          id: 'call-write',
+          name: 'Write',
+          input: { file_path: '/home/robin/shop/notes.txt', content: 'one\ntwo\n' },
+        }),
+        { ...result(3, 'call-write', 'Created'), toolUseResult: { type: 'create' } },
+        assistant(4, 'm2', {
+          type: 'tool_use',
+          id: 'call-task',
+          name: 'Task',
+          input: { description: 'Look around', prompt: 'Look around.' },
+        }),
+        { ...result(6, 'call-task', 'Seen.'), toolUseResult: { agentId: 'z' } },
+      ],
+      { subagents: { z: [{ ...person(5, 'Look around.'), cwd: '/home/robin/shop-tree' }] } },
+    );
+    const write = replay(record).turns[1]!.steps.find((step) => step.tool?.name === 'Write');
+    expect(write?.files).toEqual([{ path: '~/shop/notes.txt', change: 'added', added: 2, removed: 0 }]);
+    expect(eventsOf(record.events, 'run.started').map((event) => event.run.cwd)).toEqual([
+      '~/shop',
+      '~/shop-tree',
+    ]);
+  });
 });

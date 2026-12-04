@@ -126,7 +126,6 @@
       },
       "required": [
         "id",
-        "title",
         "state",
         "turns",
         "asks",
