@@ -228,7 +228,11 @@ function assignIds(model: RunModel, context: Context): void {
 }
 
 function placeholderTurns(model: RunModel, run: Run): Json[] {
-  const own: Context = { model, ids: new Map(), folders: run.cwd ? [{ cwd: run.cwd, run: run.id }] : [] };
+  const own: Context = {
+    model,
+    ids: new Map(model.runs.filter((other) => other.id !== run.id).map((other) => [other.id, '?'])),
+    folders: model.runs.filter((each) => each.cwd).map((each) => ({ cwd: each.cwd!, run: each.id })),
+  };
   return model.turns
     .filter((turn) => turn.run === run.id)
     .map((turn, at) => canonTurn(turn, `?/t${at + 1}`, run.id, own));

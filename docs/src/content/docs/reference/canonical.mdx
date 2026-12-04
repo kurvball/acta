@@ -56,8 +56,8 @@ decides only between things with the same content, and in the few places below t
    - `text` is the trimmed text of the run's first turn, or `""`;
    - `sketch` lists each turn as `[speaker kind, trimmed text, [[step kind, tool name], …]]`, without `think` steps,
      with `""` for a step with no tool;
-   - `turns` is the run's turns in their form ([rule 3](#3-keep-and-set-aside)) with `?` as the run's id, so steps are
-     `?/t1/s1.1`, a step's `run` is left out, and only the run's own `cwd` is rewritten.
+   - `turns` is the run's turns in their form ([rule 3](#3-keep-and-set-aside)) with `?` as the id of the run and of
+     every other run, so steps are `?/t1/s1.1`, a step's `run` is `?`, and another run's folder becomes `?:`.
 
    The key is written as in [rule 6](#6-write-it), on one line, and keys compare by UTF-16 code unit, never by
    locale. Runs with equal keys keep the order they started in.
