@@ -1,0 +1,6 @@
+* @daguenette
+/.github/ @daguenette
+/scripts/release.ts @daguenette
+/scripts/changelog.ts @daguenette
+/scripts/private-names.ts @daguenette
+/scripts/browsers.ts @daguenette

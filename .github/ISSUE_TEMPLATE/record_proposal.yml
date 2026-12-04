@@ -1,0 +1,44 @@
+name: Propose a change to the record
+description: A new field, event type or reader, checked against the belongs test before any code is written.
+title: 'Record: '
+labels: ['proposal']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Acta takes a change to the record only when it passes the [belongs test](https://github.com/kurvball/acta/blob/main/CONTRIBUTING.md#the-belongs-test). Within v1 the record only grows: a new optional field or a new event type.
+  - type: textarea
+    id: need
+    attributes:
+      label: What a record can't say today
+      description: The moment in an agent's run that no field or event records.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: The shape
+      description: The field or event, with a made-up example in JSON.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Which source fills it
+      description: Claude Code, the Agent SDK, the Messages API, snapshots or OpenTelemetry, and where in its output.
+    validations:
+      required: true
+  - type: checkboxes
+    id: belongs
+    attributes:
+      label: The belongs test
+      options:
+        - label: Any agent run can have it, not only one product's.
+          required: true
+        - label: It says what happened, not how to show it.
+          required: true
+        - label: It is an optional field or a new event type.
+          required: true
+        - label: A real source fills it, and a synthetic fixture can show how.
+          required: true

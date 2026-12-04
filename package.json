@@ -1,0 +1,88 @@
+{
+  "name": "@kurvball/acta",
+  "version": "0.0.0",
+  "description": "The record of an agent's run: one JSON format for what an agent did, and the code that reads it from Claude Code, the Agent SDK and the Messages API, folds it, compares it and scrubs it. It runs nothing itself.",
+  "keywords": [
+    "agents",
+    "ai",
+    "claude-code",
+    "agent-sdk",
+    "transcript",
+    "trace",
+    "json-schema",
+    "opentelemetry"
+  ],
+  "homepage": "https://acta.kurvball.ca",
+  "bugs": {
+    "url": "https://github.com/kurvball/acta/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kurvball/acta.git"
+  },
+  "license": "MIT",
+  "author": "Kurvball",
+  "type": "module",
+  "files": [
+    "dist",
+    "schema",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./claude-code": {
+      "types": "./dist/claude-code/index.d.ts",
+      "default": "./dist/claude-code/index.js"
+    },
+    "./snapshots": {
+      "types": "./dist/snapshots/index.d.ts",
+      "default": "./dist/snapshots/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts",
+      "default": "./dist/markdown/index.js"
+    },
+    "./schema/v1/*": "./schema/v1/*",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "acta": "./dist/cli/acta.js"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath scripts/hooks || true",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=1",
+    "lint": "node scripts/private-names.ts && node scripts/no-baseline.ts && node scripts/records.ts && node scripts/docs-check.ts && prettier --check . && oxlint --deny-warnings src scripts test docs/scripts && ashlar check",
+    "format": "prettier --write .",
+    "schemas": "node scripts/schemas.ts",
+    "smoke": "node scripts/smoke.ts",
+    "prepack": "pnpm build",
+    "docs:build": "pnpm --filter acta-docs build",
+    "docs:dev": "pnpm --filter acta-docs dev",
+    "docs:preview": "pnpm --filter acta-docs preview",
+    "changeset": "changeset",
+    "release:version": "changeset version && node scripts/changelog.ts && prettier --write CHANGELOG.md package.json docs/since.json docs/src/content/docs",
+    "release:publish": "node scripts/release.ts"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.0.3",
+    "@kurvball/ashlar": "https://github.com/kurvball/ashlar/releases/download/v1.8.0/kurvball-ashlar-1.8.0.tgz",
+    "@types/node": "^22.20.5",
+    "oxlint": "1.96.0",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
