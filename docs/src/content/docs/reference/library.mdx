@@ -1,0 +1,67 @@
+---
+title: Library API
+description: Every export of Acta's library, by entry, with the version each arrived in.
+type: reference
+---
+
+import Since from '../../../components/Since.astro';
+
+The library reads, folds and scrubs records. It imports nothing at run time and runs anywhere JavaScript runs.
+
+## `@kurvball/acta`
+
+<Since v="unreleased" />
+
+The record's types and constants, the reducer and scrubbing.
+
+| Export                                                       | What it does                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `RunRecord`, `RunEvent`, `Source`                            | The record, its events and its source, as types                                                   |
+| `RunModel`, `Run`, `Turn`, `Step`, `Ask`, `Doc` and the rest | The run model, as types                                                                           |
+| `RUN_EVENT_TYPES`                                            | Every event type version 1 knows                                                                  |
+| `RUN_STATES`, `STEP_KINDS` and the other lists               | Each closed list of words, for a product that checks its own data                                 |
+| `reduce(model, event)`                                       | Folds one event into a run model                                                                  |
+| `replay(record, until?)`                                     | Folds a record, or its events, up to a moment; a record without a source still folds (`Readable`) |
+| `combine(...records)`                                        | Merges records in time order, the earlier record first on a tie                                   |
+| `span(record)`                                               | The time of the first and last event, or `null`                                                   |
+| `scrubText(text, counts?)`                                   | Scrubs one string, and counts what it removed                                                     |
+| `scrubJson(value, counts?)`                                  | Scrubs every string in a value                                                                    |
+| `noneScrubbed()`                                             | A fresh count to pass to the two above                                                            |
+
+The run model's step kinds are a closed list: the reducer reads a kind it doesn't know as `tool`.
+
+## `@kurvball/acta/claude-code`
+
+<Since v="unreleased" />
+
+| Export                            | What it does                                                                                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fromClaudeCode(lines, options?)` | A record from a Claude Code or Agent SDK transcript's lines, scrubbed unless `scrub: false`                                                                                 |
+| `claudeCodeReader(options?)`      | Reads a transcript line by line as it grows, and returns each line's events, scrubbed unless `scrub: false`; its `source` is the record's source from the lines read so far |
+
+Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`.
+
+## `@kurvball/acta/snapshots`
+
+<Since v="unreleased" />
+
+`fromSnapshots(frames, { turn, run, speaker?, scrub? })` turns whole-text snapshots a server streams into a turn's
+events: each frame is `{ at, text, state?, activity? }`. It scrubs each frame whole and holds back a word still being
+written until a later frame finishes it, so no piece of a secret reaches the events; `scrub: false` turns both off.
+
+## `@kurvball/acta/markdown`
+
+<Since v="unreleased" />
+
+`docFromMarkdown(id, markdown, fallbackTitle, previous?)` reads a Markdown file as a document, with each section that
+changed against `previous` kept with its text before. `markdownFromDoc(doc)` writes a document back as Markdown, every
+block included.
+
+## `@kurvball/acta/schema/v1/*`
+
+<Since v="unreleased" />
+
+The JSON Schemas, `record.schema.json`, `run-model.schema.json` and `check.schema.json`, and the samples.
+
+Every reader scrubs by default: `fromClaudeCode`, `claudeCodeReader` and `fromSnapshots` each take `scrub: false` for a
+local look at what they read. [Scrubbing](/concepts/scrubbing/) lists what is removed.

@@ -15,7 +15,7 @@ interface Repository {
 }
 
 function repository(): Repository {
-  const root = mkdtempSync(join(tmpdir(), 'oriel-names-'));
+  const root = mkdtempSync(join(tmpdir(), 'acta-names-'));
   folders.push(root);
   const git = (...args: string[]) =>
     execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args], {

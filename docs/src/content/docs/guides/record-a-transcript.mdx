@@ -1,0 +1,51 @@
+---
+title: Record a transcript
+description: Turn a Claude Code or Agent SDK transcript into a scrubbed Acta record, with its sub-agents, and check it.
+type: guides
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Turn a session's transcript into a record you can replay, compare and share inside your team.
+
+**Before you start:** Acta installed, as [Get started](/get-started/) says, and a transcript: Claude Code keeps one per
+session under `~/.claude/projects/`, and a sub-agent's transcripts sit in a folder of the same name beside it.
+
+<Steps>
+
+1. **Record it.** `acta record` reads the transcript and its sub-agents' transcripts, scrubs the result, and prints the
+   record:
+
+   ```console title="Terminal"
+   $ pnpm exec acta record session.jsonl > session.json
+   Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.
+   Scrubbed 0 home paths, 0 email addresses and 0 secrets.
+   ```
+
+2. **Keep tool results, if you need them.** `--details` keeps the first 40 lines of each tool result, scrubbed. Here
+   it is on another session, whose tool output held an email address and a token:
+
+   ```console title="Terminal"
+   $ pnpm exec acta record trouble.jsonl --details > trouble.json
+   Recorded 4 turns, 2 steps and 0 sub-agents from trouble.jsonl.
+   Scrubbed 0 home paths, 1 email address and 1 secret.
+   ```
+
+3. **Check it.** `acta check` validates the record against its schema and fails on anything scrubbing would remove:
+
+   ```console title="Terminal"
+   $ pnpm exec acta check session.json
+   session.json passes: the schema takes it, and scrubbing changes nothing.
+   ```
+
+</Steps>
+
+Without `--details`, a record still keeps every message's text, each step's label, the Markdown files the agent wrote
+and the answers you gave; [Scrubbing](/concepts/scrubbing/#what-a-record-keeps-without-details) lists them. Read a record
+before you share it. `--title` names the record and its run, and `--compact` prints the JSON on one line. The [CLI](/reference/cli/) lists
+every option and exit code.
+
+## Related
+
+- [Scrubbing](/concepts/scrubbing/)
+- [The record](/concepts/record/)

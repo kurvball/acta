@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://acta.kurvball.ca/schema/v1/check.schema.json",
+  "title": "acta check --json",
+  "description": "What `acta check --json` prints: whether the record passes, and each problem with where it is.",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A JSON pointer into the record, or the turn the text is from"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ]
+      }
+    }
+  },
+  "required": [
+    "ok",
+    "problems"
+  ]
+}

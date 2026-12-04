@@ -1,0 +1,14 @@
+# Decisions
+
+Each line is a decision a person made: its date, its owner, the area it covers, and its kind when it is not a plain
+decision. Add a line only on a person's word. `ashlar brief` gives each agent the ones for its area. The reasons are in
+[docs/plans/v1.md](docs/plans/v1.md).
+
+- 2026-12-04 @daguenette [*] owner: @daguenette
+- 2026-12-04 @daguenette [*] The project is Acta, the package `@kurvball/acta`, in `kurvball/acta`.
+- 2026-12-04 @daguenette [*] Acta is the family's one record of an agent's run. It records what an agent did and runs nothing: no agent loop, no model call, no fetch.
+- 2026-12-04 @daguenette [*] Acta is MIT, © 2026 Kurvball, and is built to go public in place: it passes every Ashlar rule with no baseline, from its first commit.
+- 2026-12-04 @daguenette [*] Acta stays private until the harness is built on it and has tested it. The package is not published to npm; releases are GitHub Releases with the tarball.
+- 2026-12-04 @daguenette [*] A record holds token counts, never money: a reader prices usage when it shows it.
+- 2026-12-04 @daguenette [*] Tool inputs and results are recorded only with details.
+- 2026-12-04 @daguenette [src] Every reader scrubs by default.

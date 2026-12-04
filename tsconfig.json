@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "@kurvball/acta": ["./src/index.ts"],
+      "@kurvball/acta/claude-code": ["./src/claude-code/index.ts"],
+      "@kurvball/acta/snapshots": ["./src/snapshots/index.ts"],
+      "@kurvball/acta/markdown": ["./src/markdown/index.ts"]
+    }
+  },
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "docs/scripts",
+    "docs/samples",
+    "vitest.config.ts",
+    "ashlar.config.ts"
+  ]
+}

@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/kurvball/acta/discussions/categories/q-a
+    about: Questions go to Discussions, where answers stay searchable.
+  - name: Suggest an idea
+    url: https://github.com/kurvball/acta/discussions/categories/ideas
+    about: Ideas start in Discussions. An accepted idea becomes an issue.
+  - name: Read the docs
+    url: https://acta.kurvball.ca
+    about: The record, its readers, comparing runs and scrubbing.
+  - name: Report a security vulnerability
+    url: https://github.com/kurvball/acta/security/policy
+    about: Report it privately, never in a public issue.

@@ -1,0 +1,60 @@
+---
+title: Scrubbing
+description: What every Acta reader removes from a record by default, what acta check fails on, and what scrubbing can't promise.
+type: concepts
+---
+
+A transcript holds whatever an agent read and wrote: paths with a person's name, email addresses, keys pasted into a
+terminal. So every Acta reader scrubs what it returns, and `acta record` always does.
+
+## What is removed
+
+| Found                                                             | Becomes                          |
+| ----------------------------------------------------------------- | -------------------------------- |
+| A home folder: `/home/<name>`, `/Users/<name>`, `C:\Users\<name>` | `~`                              |
+| Claude Code's project folder, `-home-<name>-…`                    | the same folder without the name |
+| An email address                                                  | `[email]`                        |
+| A token of a known shape: provider keys, JSON Web Tokens          | `[secret]`                       |
+| A key or password assigned in quotes                              | `[secret]`                       |
+| A PEM block, to its end                                           | `[secret]`                       |
+| Credentials in a URL                                              | `[secret]`                       |
+| The value after `Bearer` or `Basic`                               | `[secret]`                       |
+
+Paths inside web addresses are left alone.
+
+## What a record keeps without details
+
+Tool results are left out of a record unless a reader is given `details`, and then the first 40 lines of each are kept,
+scrubbed like everything else. Scrubbed, but always kept:
+
+- every message's text, the person's and the agent's;
+- each step's label, which a reader writes from the tool's input: a command's first line, a file's path, a search
+  pattern, an address;
+- the full text of each Markdown file the agent wrote or edited, and for an edit, the file before it;
+- a plan offered for approval, the person's answers to an agent's questions, and each sub-agent's instructions.
+
+Thinking keeps only how long it took.
+
+A library reader takes `{ scrub: false }` for a local look at what it read. `acta record` has no such option.
+
+## What `acta check` fails on
+
+`acta check` fails a record that scrubbing would change, string by string, and also with each turn's text put together:
+a secret split across two pieces of text matches no pattern on its own. It fails a record the schema refuses, and one
+with no source.
+
+```console title="Terminal"
+$ pnpm exec acta check leaky.json
+leaky.json at /events/0/run/title: holds what scrubbing removes: a home folder, an email address or a secret.
+```
+
+## What it can't promise
+
+Scrubbing finds what has a recognisable shape. A secret with no recognisable shape, or a person's name in free text,
+gets through. Keep a record made from a real session on the machine it was made on, and never commit one: Acta's own
+lint fails on a tracked file that reads as a transcript outside its synthetic fixtures.
+
+## Related
+
+- [Record a transcript](/guides/record-a-transcript/)
+- [CLI](/reference/cli/)

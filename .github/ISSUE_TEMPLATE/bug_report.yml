@@ -1,0 +1,46 @@
+name: Bug report
+description: A reader misreads its source, scrubbing keeps something it should remove, or a command misbehaves.
+title: 'Bug: '
+labels: ['needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One bug per issue, please. A question or an idea goes to [Discussions](https://github.com/kurvball/acta/discussions). For a security problem, don't open an issue: see the [security policy](https://github.com/kurvball/acta/security/policy). Write the issue yourself, as the [AI policy](https://github.com/kurvball/acta/blob/main/AI_POLICY.md) asks.
+  - type: textarea
+    id: shows
+    attributes:
+      label: The smallest input that shows it
+      description: The transcript lines, stream messages, exchange, spans or record, made up or with anything private replaced. Never paste a real transcript.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The record, the output or the error you got.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Acta version
+      description: The `version` in `node_modules/@kurvball/acta/package.json`, or `acta --version`.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Node and operating system
+      placeholder: Node 24.1, macOS 26
+    validations:
+      required: true

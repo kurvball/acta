@@ -1,0 +1,12 @@
+dist/
+node_modules/
+pnpm-lock.yaml
+docs/dist/
+docs/.astro/
+*.tgz
+docs/src/content/docs/changelog.md
+test/fixtures/
+schema/v1/
+docs/src/content/docs/reference/cli.mdx
+docs/src/content/docs/reference/json.mdx
+docs/public/schema/
