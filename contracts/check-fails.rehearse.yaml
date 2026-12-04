@@ -1,0 +1,19 @@
+name: A record that fails, as acta check --json prints it
+describe: A record whose title holds an email address and whose run has no title, checked. acta check prints its answer and exits 1, and both are the contract; a crash shows as a difference in either.
+covers:
+  [
+    'src/cli/check.ts',
+    'src/cli/acta.ts',
+    'src/scrub/scrub.ts',
+    'schema/v1/record.schema.json',
+    'src/record/reduce.ts',
+  ]
+run: >-
+  node -e "require('node:fs').writeFileSync(process.argv[1], JSON.stringify({ version: 1, source: { kind: 'hand' }, title: 'Mail robin@example.com', events: [{ type: 'run.started', at: '2026-01-15T12:00:00Z', run: { id: 'r' } }] }))" "{{output}}/bad.json";
+  node src/cli/acta.ts check "{{output}}/bad.json" --json > "{{output}}/check.json";
+  echo "exit $?" > "{{output}}/exit.txt"
+output:
+  - file: check.json
+    layout: json
+  - file: exit.txt
+    layout: lines

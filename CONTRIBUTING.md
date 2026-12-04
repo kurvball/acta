@@ -89,6 +89,9 @@ Within v1, a change to the record is an optional field or a new event type, and 
 schemas are generated from the model (`pnpm schemas`), stand alone, and name no private project. A changed shape is a
 major release and a new `schema/v2/`.
 
+Each command's JSON is an output contract: CI runs the scenarios in `contracts/` through Rehearse and compares them with
+the base branch, and a change there is announced in the pull request's changeset, as RELEASING.md says.
+
 ### No private names
 
 Acta was designed beside private projects, and it is meant to be public. No file, path, commit message, branch name,
