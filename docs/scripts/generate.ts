@@ -114,34 +114,58 @@ interface Schema {
   title?: string;
 }
 
-function typeOf(schema: Schema): string {
+function typeOf(schema: Schema, anchor = ''): string {
   if (schema.const !== undefined) return `\`${JSON.stringify(schema.const)}\``;
   if (schema.enum) return schema.enum.map((value) => `\`${JSON.stringify(value)}\``).join(', ');
   if (schema.$ref) {
     const name = schema.$ref.split('/').at(-1)!;
-    return name === 'RunEvent' ? '[events](#events)' : `[${name}](#${name.toLowerCase()})`;
+    return name === 'RunEvent' ? '[events](#events)' : `[${name}](#${anchor}${name.toLowerCase()})`;
   }
-  if (schema.type === 'array') return `list of ${schema.items ? typeOf(schema.items) : 'values'}`;
-  if (schema.oneOf) return schema.oneOf.map(typeOf).join(' or ');
+  if (schema.type === 'array') return `list of ${schema.items ? typeOf(schema.items, anchor) : 'values'}`;
+  if (schema.oneOf) return schema.oneOf.map((each) => typeOf(each, anchor)).join(' or ');
   if (Array.isArray(schema.type)) return schema.type.join(' or ');
   if (schema.properties) return 'object';
   return schema.type ?? 'value';
 }
 
-const fieldSince = (key: string, inherited: string): string => SINCE.json[`field ${key}`] ?? inherited;
+interface Place {
+  name: string;
+  added: string;
+  anchor?: string;
+}
 
-function rows(schema: Schema, added: string, prefix = ''): string[] {
+const sinceOr = (key: string, inherited: string): string => SINCE.json[key] ?? inherited;
+
+function rows(schema: Schema, place: Place, prefix = ''): string[] {
   return Object.entries(schema.properties ?? {}).flatMap(([key, value]) => {
     const path = `${prefix}${key}`;
     const needed = schema.required?.includes(key) ?? false;
-    const own = fieldSince(key, added);
-    const row = `| \`${path}\` | ${typeOf(value)} | ${needed ? 'yes' : 'no'} | <Since v="${own}" /> |`;
-    return value.properties ? [row, ...rows(value, own, `${path}.`)] : [row];
+    const own = sinceOr(`field ${place.name}.${path}`, place.added);
+    const type = typeOf(value, place.anchor);
+    const row = `| \`${path}\` | ${type} | ${needed ? 'yes' : 'no'} | <Since v="${own}" /> |`;
+    return value.properties ? [row, ...rows(value, { ...place, added: own }, `${path}.`)] : [row];
   });
 }
 
-function table(schema: Schema, added: string): string[] {
-  return ['| Field | Type | Required | Added in |', '| --- | --- | --- | --- |', ...rows(schema, added), ''];
+function table(schema: Schema, place: Place): string[] {
+  return ['| Field | Type | Required | Added in |', '| --- | --- | --- | --- |', ...rows(schema, place), ''];
+}
+
+function defs(schema: Schema, part: string, added: string, anchor = '', heading = ''): string[] {
+  const lines: string[] = [];
+  for (const [name, def] of Object.entries(schema.$defs ?? {})) {
+    const own = sinceOr(`def ${part}.${name}`, added);
+    lines.push(`### ${heading}${name}`, '');
+    if (own !== added) lines.push(`<Since v="${own}" />`, '');
+    const place = { name: `${part}.${name}`, added: own, anchor };
+    if (def.oneOf) {
+      lines.push(`One of these shapes, told apart by \`kind\`.`, '');
+      for (const shape of def.oneOf)
+        lines.push(`#### \`${JSON.stringify(shape.properties?.kind?.const)}\``, '', ...table(shape, place));
+    } else if (def.properties) lines.push(...table(def, place));
+    else lines.push(`${typeOf(def, anchor)}.`, '');
+  }
+  return lines;
 }
 
 const readSchema = (name: string): Schema =>
@@ -150,14 +174,16 @@ const readSchema = (name: string): Schema =>
 export function jsonPage(): string[] {
   const model = readSchema('run-model.schema.json');
   const record = readSchema('record.schema.json');
+  const canonical = readSchema('canonical.schema.json');
   const lines = [
-    'Acta publishes three JSON Schemas, draft 2020-12. Each stands alone: it refers to no other file, so a copy of it',
+    'Acta publishes four JSON Schemas, draft 2020-12. Each stands alone: it refers to no other file, so a copy of it',
     'validates on its own, under its `$id`.',
     '',
     '| Schema | `$id` |',
     '| --- | --- |',
     '| Record | [`/schema/v1/record.schema.json`](/schema/v1/record.schema.json) |',
     '| Run model | [`/schema/v1/run-model.schema.json`](/schema/v1/run-model.schema.json) |',
+    '| Canonical form | [`/schema/v1/canonical.schema.json`](/schema/v1/canonical.schema.json) |',
     '| `acta check --json` | [`/schema/v1/check.schema.json`](/schema/v1/check.schema.json) |',
     '',
     'Version 1 only grows: a new optional field or a new event type is a minor release, and a reader ignores what it',
@@ -170,10 +196,10 @@ export function jsonPage(): string[] {
     '',
     escape(record.description ?? ''),
     '',
-    ...table(record, since('json', 'record')),
+    ...table(record, { name: 'record', added: since('json', 'record') }),
     '### Source',
     '',
-    ...table(record.$defs?.Source ?? {}, since('json', 'record')),
+    ...table(record.$defs?.Source ?? {}, { name: 'record.Source', added: since('json', 'record') }),
     '### Events',
     '',
     'Every event has a `type` and an `at` time. A reader ignores an event type it doesn’t know, and the reducer ignores',
@@ -182,7 +208,10 @@ export function jsonPage(): string[] {
   ];
   for (const known of record.$defs?.RunEvent?.allOf ?? []) {
     const type = known.if?.properties?.type?.const as string;
-    lines.push(`#### \`${type}\``, '', ...table(known.then ?? {}, since('json', 'record')));
+    const added = sinceOr(`event ${type}`, since('json', 'record'));
+    lines.push(`#### \`${type}\``, '');
+    if (added !== since('json', 'record')) lines.push(`<Since v="${added}" />`, '');
+    lines.push(...table(known.then ?? {}, { name: type, added }));
   }
   lines.push(
     '## Run model',
@@ -192,20 +221,20 @@ export function jsonPage(): string[] {
     escape(model.description ?? ''),
     '',
   );
-  lines.push(...table(model, since('json', 'run-model')));
-  for (const [name, def] of Object.entries(model.$defs ?? {})) {
-    lines.push(`### ${name}`, '');
-    if (def.oneOf) {
-      lines.push(`One of these shapes, told apart by \`kind\`.`, '');
-      for (const shape of def.oneOf)
-        lines.push(
-          `#### \`${JSON.stringify(shape.properties?.kind?.const)}\``,
-          '',
-          ...table(shape, since('json', 'run-model')),
-        );
-    } else if (def.properties) lines.push(...table(def, since('json', 'run-model')));
-    else lines.push(`${typeOf(def)}.`, '');
-  }
+  lines.push(...table(model, { name: 'run-model', added: since('json', 'run-model') }));
+  lines.push(...defs(model, 'run-model', since('json', 'run-model')));
+  const added = since('json', 'canonical');
+  lines.push(
+    '## Canonical form',
+    '',
+    `<Since v="${added}" />`,
+    '',
+    escape(canonical.description ?? ''),
+    'The [canonical algorithm](/reference/canonical/) says how a record becomes it.',
+    '',
+    ...table(canonical, { name: 'canonical', added, anchor: 'canonical-' }),
+    ...defs(canonical, 'canonical', added, 'canonical-', 'Canonical '),
+  );
   return lines;
 }
 
@@ -247,7 +276,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ].join('\n'),
   );
   mkdirSync(join(ROOT, 'docs/public/schema/v1'), { recursive: true });
-  for (const name of ['record.schema.json', 'run-model.schema.json', 'check.schema.json']) {
+  for (const name of [
+    'record.schema.json',
+    'run-model.schema.json',
+    'canonical.schema.json',
+    'check.schema.json',
+  ]) {
     copyFileSync(join(ROOT, 'schema/v1', name), join(ROOT, 'docs/public/schema/v1', name));
   }
   process.stdout.write('Wrote the CLI, JSON contract and changelog pages, and served the schemas.\n');

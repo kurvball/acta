@@ -1,0 +1,26 @@
+---
+title: Comparing runs
+description: Why two runs of the same work give different records, and how the canonical form sets aside what doesn't matter.
+type: concepts
+---
+
+Two runs of the same work never give the same record. They start at different times, in different folders, with
+different ids; parallel tool calls finish in a different order; the model thinks more or less. A comparison that sees
+those differences sees nothing else.
+
+The **canonical form** keeps what the work did and sets the rest aside. Each turn, step and run is named by where it
+stands, not by an id: the second tool call of a turn's first response is `s1.2` in both runs, whichever finished first.
+Paths are made relative to each run's folder. Times, usage counts, response ids and thinking are left out, while each
+turn's model and how its last call finished stay, so a refusal or a run that hit its token limit shows as a change.
+
+The form is data, with its own schema, so a tool can compare two runs without Acta: run `acta canonical` on each record
+and compare the JSON, or compute the form with the [algorithm](/reference/canonical/) and check it against the
+published test vectors.
+
+What counts as the same is decided in two places. Acta decides what is set aside for every comparison; a tool that
+compares, such as Rehearse's agent kind, decides how close the rest must be, such as how similar two answers' text is.
+
+## Related
+
+- [Compare two runs](/guides/compare-two-runs/)
+- [The canonical algorithm](/reference/canonical/)

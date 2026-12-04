@@ -1,0 +1,55 @@
+---
+title: Compare two runs
+description: Put two records of the same work in canonical form, and compare them to see what changed in what the agent did.
+type: guides
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Compare a run of the base with a run of the head, and see only what changed in what the agent did.
+
+**Before you start:** Acta installed, and two records of the same work, made with `acta record --details` so that tool
+inputs and results are compared too.
+
+<Steps>
+
+1. **Put each in canonical form.**
+
+   ```sh title="Terminal"
+   pnpm exec acta canonical base.json > base.canonical.json
+   pnpm exec acta canonical head.json > head.canonical.json
+   ```
+
+2. **Compare them.** Here the head ran in another folder, its tool results arrived in the other order and it thought
+   twice as much, and its form is the same:
+
+   ```console title="Terminal"
+   $ diff base.canonical.json head.canonical.json && echo same
+   same
+   ```
+
+3. **Read a change.** A third run that was refused shows how its last call finished, why its turn failed, and the
+   state:
+
+   ```console title="Terminal"
+   $ diff base.canonical.json refused.canonical.json
+   23c23
+   <           "finish": "end_turn",
+   ---
+   >           "finish": "refusal",
+   25a26
+   >           "reason": "refusal",
+   36c37
+   <           "state": "done",
+   ---
+   >           "state": "failed",
+   ```
+
+</Steps>
+
+`acta canonical` refuses a record that fails `acta check`; check it first. `--json` prints the form on one line.
+
+## Related
+
+- [Comparing runs](/concepts/comparing/)
+- [The canonical algorithm](/reference/canonical/)

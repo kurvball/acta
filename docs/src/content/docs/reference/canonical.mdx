@@ -1,0 +1,94 @@
+---
+title: The canonical algorithm
+description: Every rule that turns a record into its canonical form, in order, precise enough to compute the form without Acta.
+type: reference
+---
+
+import Since from '../../../components/Since.astro';
+
+<Since v="unreleased" />
+
+The canonical form is the form two runs of the same work share. This page specifies it completely: an implementation
+that follows these rules and passes the [test vectors](#test-vectors) computes the same form as `acta canonical`. The
+form carries the algorithm's `version`, `1` here; compare two records with one version of it.
+
+The output is `{ version, runs, docs }`, described by `canonical.schema.json`.
+
+## 1. Fold the record
+
+Fold the events in order into the run model, as `replay` does:
+
+- an event for an id that isn't known yet (a turn of an unknown run, a step of an unknown turn) is ignored, and so is
+  an event of a type version 1 doesn't know;
+- `run.started`, `turn.started` and `step.started` for an id already known are ignored;
+- `turn.text` appends or replaces the turn's text; with a `response`, it appends to, or starts, that response's piece of
+  `said`, and a `replace` empties `said` first;
+- `turn.usage` adds a call to the turn, or replaces the call with the same `id` (else the same `response`); the turn's
+  `model` and `finish` are those of its last call, by `response`, that names one;
+- `turn.ended` ends every step of the turn still running as `failed`, and sets the turn's `state`, `reason` and
+  `output`;
+- `step.ended` sets the step's `state`, `detail`, `reason`, `exit` and `files`;
+- `ask.opened` for an ask that is closed opens it again, without its answer; for an open ask it changes nothing;
+- `run.state` sets the run's `state`, and its `reason` only when the state is `failed` or `stopped`;
+- `doc.set` replaces the whole document.
+
+## 2. Name everything by structure
+
+Never by a source's own ids, and never by the order things arrived.
+
+1. **Root runs** (no `parent`, or a `parent` that isn't a run started before them) are `r1`, `r2`… in content order.
+2. **Turns** of a run are `<run>/t1`, `<run>/t2`… in the order they started.
+3. **Steps** of a turn: a step with a `slot` is `<turn>/s<response>.<call>`; a step without one is `<turn>/s<n>`, its
+   place among the slotless steps of its turn. `think` steps get no id: they are set aside.
+4. **Runs a step started** (their `fork.step` names a step the form named) are `<step>/r1`, `<step>/r2`… in content
+   order. **Other child runs** are `<parent>/r1`… in content order.
+5. **Asks** raised by a step are `<step>/a1`, `<step>/a2`… in the order they opened. Asks with no step, or a step
+   the form didn't name, are `<run>/a1`… in the order they opened.
+6. **Documents** whose id holds a `/` or `\` keep it, with [paths rewritten](#5-rewrite-paths). Other documents of a
+   run are `<run>/d1`… in the order they were first set; those of no run, or of a run the record doesn't hold, are
+   `d1`… at the top.
+7. **Content order** sorts by a key: the JSON array `[title, text of the run's first turn, sketch]`, where the sketch
+   lists each turn as `[speaker kind, trimmed text, [[step kind, tool name], …]]` without `think` steps, every object
+   with its keys sorted and no whitespace. Keys compare by code unit, never by locale, and runs with equal keys keep
+   the order they started in.
+8. **Every field that names an id** takes the new id: `parent`, `fork.step`, `join.into`, a step's `run`, `ask.step`,
+   a quote block's `run`. A field that names an id the form didn't name is left out, and so are a root run's `parent`
+   and a `join` whose `into` it didn't name. `fork.group` becomes the starting step's id without its `.<call>`, so runs started together
+   share it.
+
+## 3. Keep, and set aside
+
+**Kept:** a run's `title`, `state`, `reason`, `model`, `told`, `fork` and `join`; a turn's speaker (`kind`, `name`),
+trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output` and attachment names; a
+step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's `name` and `input`, `state`,
+`reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices`, `other`, `risk`, `command`, `waiting`,
+`state` and its answer's `choice`, `text` and `by`; a document's `title`, `kind`, `state` and sections (`heading`,
+`state`, `before`, `blocks`).
+
+**Set aside:** every time; every usage count and call; response and call ids; the source; the record's title; step
+labels; `think` steps altogether; a run's `activity` and `cwd`; section ids. A field left out of the record is left out
+of the form.
+
+## 4. Order
+
+Runs by id, by code unit. Turns in order. Steps by `(response, call)`, slotless steps after them in their order. Asks
+of each run: those raised by a step first, then the rest.
+
+## 5. Rewrite paths
+
+Every run's `cwd`, longest first, is replaced in every kept string, document ids included: by `.` in the run's own
+form, and by `<run id>:` in another run's or in a document of no run. When runs share a folder, a run's own wins, then
+the run whose id comes first by code unit. It is replaced only where it stands at a string's start or after a space, a quote, `=`,
+`(`, `[`, `,` or `;`, and is followed by the end, `/`, `\`, a space, a quote, `)`, `]`, `,`, `;` or `:`. So
+`/srv/a/shop` never rewrites `/srv/a/shop2`.
+
+## 6. Write it
+
+Write the form as JSON with every object's keys sorted by code unit. `acta canonical` prints it indented, and
+`--json` prints it on one line; both parse to the same value.
+
+## Test vectors
+
+`schema/v1/samples/canonical/` holds records and the canonical form each must give: `<name>.record.json` and
+`<name>.canonical.json`. `twin-a` and `twin-b` are the same work, in two folders, with results arriving in a different
+order and a different amount of thinking: their forms are equal. `refused` differs from them by its refusal.

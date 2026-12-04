@@ -10,15 +10,20 @@ const llmsTxt = starlightLlmsTxt({
   description:
     "Acta is the record of an agent's run: one JSON format for what an agent did, and the code that reads it from Claude Code, the Agent SDK and the Messages API, folds it, compares it and scrubs it. It runs nothing itself.",
   details:
-    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
+    'A record is `{ version: 1, source, title?, events }`; `replay` folds it into the run model, and `canonical` gives the form two runs of the same work share. Readers come from `@kurvball/acta/claude-code`, `@kurvball/acta/snapshots` and `@kurvball/acta/markdown`. Every reader scrubs by default.',
   customSets: [
     { label: 'Start', paths: ['index', 'get-started'], description: 'what Acta is and how to install it' },
-    { label: 'Learn', paths: ['concepts/**'], description: 'the record, and what scrubbing removes' },
+    {
+      label: 'Learn',
+      paths: ['concepts/**'],
+      description: 'the record, what scrubbing removes, and how two runs compare',
+    },
     { label: 'Do', paths: ['guides/**'], description: 'guides for one task each' },
     {
       label: 'Look up',
       paths: ['reference/**', 'changelog'],
-      description: 'the CLI, the JSON contract, the library API, versions and the changelog',
+      description:
+        'the CLI, the JSON contract, the library API, the canonical algorithm, versions and the changelog',
     },
   ],
   exclude: ['404'],
@@ -61,6 +66,7 @@ export default defineConfig({
               items: [
                 { label: 'The record', link: '/concepts/record/' },
                 { label: 'Scrubbing', link: '/concepts/scrubbing/' },
+                { label: 'Comparing runs', link: '/concepts/comparing/' },
               ],
             },
           ],
@@ -75,6 +81,7 @@ export default defineConfig({
                 { label: 'CLI', link: '/reference/cli/' },
                 { label: 'JSON contract', link: '/reference/json/' },
                 { label: 'Library API', link: '/reference/library/' },
+                { label: 'The canonical algorithm', link: '/reference/canonical/' },
                 { label: 'Versions and releases', link: '/reference/versioning/' },
               ],
             },
