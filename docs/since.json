@@ -1,16 +1,16 @@
 {
   "cli": {
-    "record": "unreleased",
-    "record --title": "unreleased",
-    "record --details": "unreleased",
-    "record --compact": "unreleased",
-    "check": "unreleased",
-    "check --json": "unreleased",
-    "help": "unreleased",
-    "--version": "unreleased"
+    "record": "0.1.0",
+    "record --title": "0.1.0",
+    "record --details": "0.1.0",
+    "record --compact": "0.1.0",
+    "check": "0.1.0",
+    "check --json": "0.1.0",
+    "help": "0.1.0",
+    "--version": "0.1.0"
   },
   "json": {
-    "record": "unreleased",
-    "run-model": "unreleased"
+    "record": "0.1.0",
+    "run-model": "0.1.0"
   }
 }

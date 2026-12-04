@@ -10,7 +10,7 @@ The library reads, folds and scrubs records. It imports nothing at run time and 
 
 ## `@kurvball/acta`
 
-<Since v="unreleased" />
+<Since v="0.1.0" />
 
 The record's types and constants, the reducer and scrubbing.
 
@@ -32,7 +32,7 @@ The run model's step kinds are a closed list: the reducer reads a kind it doesn'
 
 ## `@kurvball/acta/claude-code`
 
-<Since v="unreleased" />
+<Since v="0.1.0" />
 
 | Export                            | What it does                                                                                                                                                                |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-
 
 ## `@kurvball/acta/snapshots`
 
-<Since v="unreleased" />
+<Since v="0.1.0" />
 
 `fromSnapshots(frames, { turn, run, speaker?, scrub? })` turns whole-text snapshots a server streams into a turn's
 events: each frame is `{ at, text, state?, activity? }`. It scrubs each frame whole and holds back a word still being
@@ -51,7 +51,7 @@ written until a later frame finishes it, so no piece of a secret reaches the eve
 
 ## `@kurvball/acta/markdown`
 
-<Since v="unreleased" />
+<Since v="0.1.0" />
 
 `docFromMarkdown(id, markdown, fallbackTitle, previous?)` reads a Markdown file as a document, with each section that
 changed against `previous` kept with its text before. `markdownFromDoc(doc)` writes a document back as Markdown, every
@@ -59,7 +59,7 @@ block included.
 
 ## `@kurvball/acta/schema/v1/*`
 
-<Since v="unreleased" />
+<Since v="0.1.0" />
 
 The JSON Schemas, `record.schema.json`, `run-model.schema.json` and `check.schema.json`, and the samples.
 
