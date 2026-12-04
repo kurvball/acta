@@ -88,7 +88,7 @@ export function readerCore(
   const reported = new Map<string, string>();
   const places = new Map<string, Place>();
   const pending = new Map<string, Pending>();
-  const docs = new Map<string, Doc>(resumed?.docs.map((doc) => [doc.id, doc]));
+  const docs = new Map<string, Doc>();
   const children = new Map<string, string>();
   const source: Source = { kind: mode === 'stream' ? 'agent-sdk' : 'claude-code', ...resumed?.source };
   let out: RunEvent[] = [];

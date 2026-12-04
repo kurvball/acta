@@ -1,5 +1,5 @@
 import type { RunEvent, Source } from '../record/events.ts';
-import { isSettled, type Doc } from '../record/model.ts';
+import { isSettled } from '../record/model.ts';
 import { replay, type Readable } from '../record/reduce.ts';
 
 export const RESTARTED = 'host-restarted';
@@ -10,7 +10,6 @@ export interface Resumed {
   idle: boolean;
   at: string;
   cwd?: string;
-  docs: Doc[];
   source?: Source;
   closings(at: string): RunEvent[];
 }
@@ -39,9 +38,11 @@ export function resumeFrom(record: Readable): Resumed | null {
     run: root.id,
     count: Math.max(model.turns.length, ...numbered),
     idle: true,
-    at: record.events.at(-1)?.at ?? root.started,
+    at: record.events.reduce(
+      (latest, event) => (Date.parse(event.at) > Date.parse(latest) ? event.at : latest),
+      root.started,
+    ),
     ...(root.cwd && { cwd: root.cwd }),
-    docs: model.docs,
     ...(record.source && { source: record.source }),
     closings,
   };
