@@ -46,6 +46,10 @@
       "types": "./dist/messages/index.d.ts",
       "default": "./dist/messages/index.js"
     },
+    "./otel": {
+      "types": "./dist/otel/index.d.ts",
+      "default": "./dist/otel/index.js"
+    },
     "./snapshots": {
       "types": "./dist/snapshots/index.d.ts",
       "default": "./dist/snapshots/index.js"
