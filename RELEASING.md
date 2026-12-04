@@ -73,7 +73,11 @@ optional field is the only edit a v1 schema takes.
    `.changeset/` until the next real release deletes them.
 
 3. Open the pull request. CI runs `changeset status --since=origin/<base>` and fails when the pull request has no
-   changeset. The "Private names" workflow checks the tracked files, the pull request's title, body and branch, and
+   changeset. It also runs Rehearse on the output contracts in `contracts/`: each command's JSON (`check`, `canonical`,
+   `record`, `otel export`) on fixed input, compared with the base branch. A change there fails CI until the pull
+   request's changeset announces it, on a line of its own after the summary, naming the scenario:
+   `rehearse: contracts/canonical.rehearse.yaml` ([Rehearse's changesets reference](https://rehearse.kurvball.ca/reference/changesets/)). `pnpm exec rehearse compare --base origin/main 'contracts/**'` shows
+   the same locally. The "Private names" workflow checks the tracked files, the pull request's title, body and branch, and
    every commit message, again on every edit (`scripts/private-names.ts`; AGENTS.md says why).
 
 A changeset written by hand quotes the scoped name:

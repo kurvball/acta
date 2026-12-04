@@ -49,3 +49,11 @@ jobs:
       - run: pnpm build
       - run: pnpm smoke
       - run: pnpm docs:build
+      - name: The output contracts, compared with the base
+        if: github.event_name == 'pull_request' && matrix.node == 24
+        run: pnpm exec rehearse compare --base "origin/$BASE" --announce-from changesets 'contracts/**'
+        env:
+          BASE: ${{ github.base_ref }}
+      - name: Stop what the comparison started
+        if: always() && github.event_name == 'pull_request' && matrix.node == 24
+        run: pnpm exec rehearse down --all

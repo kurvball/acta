@@ -1,0 +1,6 @@
+# Acta's output contracts: each command's JSON, compared with the base branch on every pull request.
+# A change a scenario shows is announced in the pull request's changeset (see RELEASING.md).
+base: main
+prepare: pnpm install --frozen-lockfile --prefer-offline
+scenarios:
+  files: ['contracts/*.rehearse.yaml']

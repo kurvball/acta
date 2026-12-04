@@ -10,3 +10,4 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - prettier@3.10.2
+  - '@kurvball/rehearse@1.7.0'
