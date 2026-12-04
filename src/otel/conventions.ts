@@ -58,7 +58,7 @@ export function fromConventions(spans: Span[]): RunEvent[] {
   const emit = (event: RunEvent) => events.push({ at: event.at, order: events.length, event });
   const byId = new Map(spans.map((span) => [span.spanId, span]));
   const operation = (span: Span): string =>
-    words(read(span.attributes)['gen_ai.operation.name']) || span.name.split(' ')[0]!;
+    words(read(span.attributes)['gen_ai.operation.name']) || (span.name ?? '').split(' ')[0]!;
   const runOf = (span: Span | undefined): string => {
     const seen = new Set<string>();
     let at = span;

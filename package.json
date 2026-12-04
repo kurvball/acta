@@ -26,7 +26,8 @@
   "files": [
     "dist",
     "schema",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "skill"
   ],
   "sideEffects": false,
   "exports": {

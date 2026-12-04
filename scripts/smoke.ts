@@ -40,6 +40,7 @@ const FILES = [
   'schema/v1/record.schema.json',
   'schema/v1/run-model.schema.json',
   'schema/v1/canonical.schema.json',
+  'skill/acta/SKILL.md',
   'schema/v1/samples/canonical/twin-a.canonical.json',
   'LICENSE',
   'README.md',
@@ -122,12 +123,24 @@ function smoke(): void {
       names.some((name) => name.startsWith('invoke_agent')),
       'the export has an invoke_agent span',
     );
+    const served = spawnSync(bin, ['mcp'], {
+      cwd: project,
+      encoding: 'utf8',
+      input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`,
+    });
+    const tools = (JSON.parse(served.stdout.trim()) as { result: { tools: { name: string }[] } }).result
+      .tools;
+    assert.deepEqual(
+      tools.map((tool) => tool.name),
+      ['check', 'canonical', 'record', 'otel'],
+      'acta mcp lists its tools',
+    );
     assert.deepEqual(
       form.runs.map((each) => each.id).filter((id) => !id.includes('/')),
       ['r1'],
     );
     process.stdout.write(
-      `The ${tarball} tarball installs, every entry loads, and acta record, check, canonical and otel run in a fresh project.\n`,
+      `The ${tarball} tarball installs, every entry loads, acta record, check, canonical and otel run, and acta mcp lists its tools in a fresh project.\n`,
     );
   } finally {
     if (KEEP) process.stdout.write(`Kept ${work}\n`);

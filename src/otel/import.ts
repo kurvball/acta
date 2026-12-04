@@ -64,7 +64,7 @@ export function fromOtlp(otlp: Otlp, options: ImportOptions = {}): RunRecord {
   const resource = read(otlp.resourceSpans?.[0]?.resource?.attributes);
   const acta = spans.some(
     (span) =>
-      span.attributes.some((each) => each.key.startsWith('acta.')) ||
+      (span.attributes ?? []).some((each) => each.key.startsWith('acta.')) ||
       (span.events ?? []).some((each) => each.name.startsWith('acta.')),
   );
   const session = spans

@@ -384,4 +384,28 @@ describe('the OpenTelemetry mapping', () => {
       ['agent', 'Helper', ''],
     ]);
   });
+
+  it('reads a span with no attributes, which OTLP allows', () => {
+    const otlp = {
+      resourceSpans: [
+        {
+          scopeSpans: [
+            {
+              spans: [
+                {
+                  traceId: 'a'.repeat(32),
+                  spanId: 'b'.repeat(16),
+                  name: 'chat',
+                  kind: 3,
+                  startTimeUnixNano: '1768478400000000000',
+                  endTimeUnixNano: '1768478401000000000',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as unknown as Otlp;
+    expect(() => fromOtlp(otlp)).not.toThrow();
+  });
 });

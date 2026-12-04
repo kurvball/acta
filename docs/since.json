@@ -15,7 +15,8 @@
     "otel export --content": "0.4.0",
     "otel export --compact": "0.4.0",
     "otel import": "0.4.0",
-    "otel import --compact": "0.4.0"
+    "otel import --compact": "0.4.0",
+    "mcp": "unreleased"
   },
   "json": {
     "record": "0.1.0",
