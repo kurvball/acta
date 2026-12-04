@@ -1,0 +1,52 @@
+---
+title: Export to OpenTelemetry
+description: Turn a record into OpenTelemetry spans for a tracing tool, with or without its content, and read spans back into a record.
+type: guides
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Send a run to a tracing tool that reads OpenTelemetry's GenAI spans, and bring a trace back as a record.
+
+**Before you start:** Acta installed, as [Get started](/get-started/) says, and a record that passes `acta check`.
+
+<Steps>
+
+1. **Export the record.** `acta otel export` prints OTLP/JSON: a span for each run, each model call and each tool
+   step, with the content left out:
+
+   ```console title="Terminal"
+   $ pnpm exec acta otel export run.json > spans.json
+   ```
+
+2. **Put the content in, if the tool may hold it.** `--content` adds the text, tool inputs and results, and what asks
+   said:
+
+   ```console title="Terminal"
+   $ pnpm exec acta otel export run.json --content > spans.json
+   ```
+
+3. **Send it to a collector.** OTLP/JSON is what a collector's HTTP receiver takes at `/v1/traces`:
+
+   ```console title="Terminal"
+   $ curl -X POST http://localhost:4318/v1/traces -H 'Content-Type: application/json' --data @spans.json
+   ```
+
+4. **Read spans back into a record.** `acta otel import` reads spans Acta wrote back whole, and spans another tool
+   wrote by the conventions, then scrubs the record:
+
+   ```console title="Terminal"
+   $ pnpm exec acta otel import spans.json > back.json
+   $ pnpm exec acta check back.json
+   back.json passes: the schema takes it, and scrubbing changes nothing.
+   ```
+
+</Steps>
+
+The library does the same from code: `toOtlp(record, { content })` and `fromOtlp(spans)` from
+`@kurvball/acta/otel`. The [mapping](/reference/opentelemetry/) says where each part of a record goes.
+
+## Related
+
+- [OpenTelemetry mapping](/reference/opentelemetry/)
+- [CLI](/reference/cli/)

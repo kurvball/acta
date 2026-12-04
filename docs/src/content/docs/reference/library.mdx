@@ -88,6 +88,18 @@ Options: `run`, `title`, `person`, `agent`, `model`, `details`, `scrub`, `partia
 `askOf(tool)` returns `{ says, choices?, kind? }` for a tool that asks a person, and `agentOf(tool)` returns
 `{ title? }` for one that starts another agent. The [guide](/guides/record-messages-api-exchanges/) shows both.
 
+## `@kurvball/acta/otel`
+
+<Since v="unreleased" />
+
+| Export                                              | What it does                                                                                                      |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `toOtlp(record, options?)`                          | The record as OTLP/JSON spans by the GenAI conventions; `content: true` puts its text, tool inputs and results in |
+| `fromOtlp(spans, options?)`                         | A record from OTLP/JSON spans, scrubbed unless `scrub: false`; spans Acta wrote come back whole                   |
+| `Otlp`, `Span`, `SpanEvent`, `KeyValue`, `AnyValue` | The OTLP/JSON shapes, as types                                                                                    |
+
+The [mapping](/reference/opentelemetry/) says where each part of a record goes.
+
 ## `@kurvball/acta/snapshots`
 
 <Since v="0.1.0" />

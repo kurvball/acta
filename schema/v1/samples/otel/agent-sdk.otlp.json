@@ -1,0 +1,1061 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "agent-sdk"
+            }
+          },
+          {
+            "key": "acta.source",
+            "value": {
+              "stringValue": "{\"kind\":\"agent-sdk\",\"version\":\"2.1.0\",\"session\":\"s1\"}"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "@kurvball/acta"
+          },
+          "spans": [
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "57538f75ce1c4758",
+              "name": "invoke_agent",
+              "kind": 1,
+              "startTimeUnixNano": "1768478400000000000",
+              "endTimeUnixNano": "1768478417000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-opus-5-5"
+                  }
+                },
+                {
+                  "key": "acta.run.id",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "acta.run.cwd",
+                  "value": {
+                    "stringValue": "~/shop"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "acta.run",
+                  "value": {
+                    "stringValue": "{\"id\":\"s1\",\"title\":\"\",\"model\":\"claude-opus-5-5\",\"cwd\":\"~/shop\"}"
+                  }
+                },
+                {
+                  "key": "acta.run.state",
+                  "value": {
+                    "stringValue": "done"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1768478400000000000",
+                  "name": "acta.turn.started",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "1"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":{\"id\":\"s1:1\",\"run\":\"s1\",\"speaker\":{\"kind\":\"person\",\"name\":\"\"},\"attachments\":[]}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478400000000000",
+                  "name": "acta.turn.ended",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "3"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":\"s1:1\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478402000000000",
+                  "name": "acta.turn.started",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "4"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":{\"id\":\"s1:u2\",\"run\":\"s1\",\"speaker\":{\"kind\":\"agent\",\"name\":\"Claude\"}}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478402000000000",
+                  "name": "acta.todo.set",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "7"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"run\":\"s1\",\"turn\":\"s1:u2\",\"items\":[{\"text\":\"\",\"state\":\"working\"},{\"text\":\"\",\"state\":\"pending\"}]}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478405000000000",
+                  "name": "acta.ask.opened",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "10"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"ask\":{\"id\":\"req-1\",\"run\":\"s1\",\"step\":\"call-rm\",\"from\":\"Claude\",\"says\":\"\",\"choices\":[{\"id\":\"allow\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"always\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"deny\",\"label\":\"\",\"intent\":\"decline\"}],\"waiting\":\"blocked\",\"kind\":\"permission\",\"tool\":\"Bash\"}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478406000000000",
+                  "name": "acta.ask.closed",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "11"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"ask\":\"req-1\",\"state\":\"answered\",\"answer\":{\"choice\":\"deny\",\"by\":\"\"}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478409000000000",
+                  "name": "acta.ask.opened",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "16"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"ask\":{\"id\":\"call-ask:1\",\"run\":\"s1\",\"step\":\"call-ask\",\"from\":\"Claude\",\"says\":\"\",\"choices\":[{\"id\":\"1\",\"label\":\"\"},{\"id\":\"2\",\"label\":\"\"}],\"other\":true,\"waiting\":\"blocked\",\"kind\":\"question\"}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478410000000000",
+                  "name": "acta.ask.closed",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "18"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"ask\":\"call-ask:1\",\"state\":\"answered\",\"answer\":{\"choice\":\"1\",\"by\":\"\"}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478411000000000",
+                  "name": "acta.checkpoint",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "19"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"run\":\"s1\",\"id\":\"cp-1\",\"files\":[\"logs/old.log\"]}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478416000000000",
+                  "name": "acta.turn.ended",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "33"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":\"s1:u2\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478416000000000",
+                  "name": "acta.run.state",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "34"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"run\":\"s1\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478417000000000",
+                  "name": "acta.checkpoint.restored",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "35"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"run\":\"s1\",\"checkpoint\":\"cp-1\"}"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "028c3b497ca64cb6",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "execute_tool TodoWrite",
+              "kind": 1,
+              "startTimeUnixNano": "1768478402000000000",
+              "endTimeUnixNano": "1768478403000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "TodoWrite"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call-todo"
+                  }
+                },
+                {
+                  "key": "acta.step.id",
+                  "value": {
+                    "stringValue": "call-todo"
+                  }
+                },
+                {
+                  "key": "acta.step.kind",
+                  "value": {
+                    "stringValue": "note"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "6"
+                  }
+                },
+                {
+                  "key": "acta.step",
+                  "value": {
+                    "stringValue": "{\"id\":\"call-todo\",\"kind\":\"note\",\"label\":\"\",\"tool\":{\"name\":\"TodoWrite\",\"call\":\"call-todo\"},\"slot\":{\"response\":1,\"call\":1}}"
+                  }
+                },
+                {
+                  "key": "acta.step.state",
+                  "value": {
+                    "stringValue": "ok"
+                  }
+                },
+                {
+                  "key": "acta.seq.ended",
+                  "value": {
+                    "intValue": "8"
+                  }
+                },
+                {
+                  "key": "acta.step.end",
+                  "value": {
+                    "stringValue": "{\"state\":\"ok\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "db58669865229cd3",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "execute_tool Bash",
+              "kind": 1,
+              "startTimeUnixNano": "1768478404000000000",
+              "endTimeUnixNano": "1768478406000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "Bash"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call-rm"
+                  }
+                },
+                {
+                  "key": "acta.step.id",
+                  "value": {
+                    "stringValue": "call-rm"
+                  }
+                },
+                {
+                  "key": "acta.step.kind",
+                  "value": {
+                    "stringValue": "command"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "9"
+                  }
+                },
+                {
+                  "key": "acta.step",
+                  "value": {
+                    "stringValue": "{\"id\":\"call-rm\",\"kind\":\"command\",\"label\":\"\",\"tool\":{\"name\":\"Bash\",\"call\":\"call-rm\"},\"slot\":{\"response\":2,\"call\":1}}"
+                  }
+                },
+                {
+                  "key": "acta.step.state",
+                  "value": {
+                    "stringValue": "refused"
+                  }
+                },
+                {
+                  "key": "acta.seq.ended",
+                  "value": {
+                    "intValue": "12"
+                  }
+                },
+                {
+                  "key": "acta.step.end",
+                  "value": {
+                    "stringValue": "{\"state\":\"refused\"}"
+                  }
+                },
+                {
+                  "key": "error.type",
+                  "value": {
+                    "stringValue": "refused"
+                  }
+                }
+              ],
+              "status": {
+                "code": 2
+              }
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "d1fd62e5954740a8",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "execute_tool Bash",
+              "kind": 1,
+              "startTimeUnixNano": "1768478407000000000",
+              "endTimeUnixNano": "1768478408000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "Bash"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call-curl"
+                  }
+                },
+                {
+                  "key": "acta.step.id",
+                  "value": {
+                    "stringValue": "call-curl"
+                  }
+                },
+                {
+                  "key": "acta.step.kind",
+                  "value": {
+                    "stringValue": "command"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "13"
+                  }
+                },
+                {
+                  "key": "acta.step",
+                  "value": {
+                    "stringValue": "{\"id\":\"call-curl\",\"kind\":\"command\",\"label\":\"\",\"tool\":{\"name\":\"Bash\",\"call\":\"call-curl\"},\"slot\":{\"response\":3,\"call\":1}}"
+                  }
+                },
+                {
+                  "key": "acta.step.state",
+                  "value": {
+                    "stringValue": "refused"
+                  }
+                },
+                {
+                  "key": "acta.step.reason",
+                  "value": {
+                    "stringValue": "rule"
+                  }
+                },
+                {
+                  "key": "acta.seq.ended",
+                  "value": {
+                    "intValue": "14"
+                  }
+                },
+                {
+                  "key": "acta.step.end",
+                  "value": {
+                    "stringValue": "{\"state\":\"refused\",\"reason\":\"rule\"}"
+                  }
+                },
+                {
+                  "key": "error.type",
+                  "value": {
+                    "stringValue": "rule"
+                  }
+                }
+              ],
+              "status": {
+                "code": 2,
+                "message": "rule"
+              }
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "7ca717f4358bef1b",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "execute_tool AskUserQuestion",
+              "kind": 1,
+              "startTimeUnixNano": "1768478409000000000",
+              "endTimeUnixNano": "1768478410000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "AskUserQuestion"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call-ask"
+                  }
+                },
+                {
+                  "key": "acta.step.id",
+                  "value": {
+                    "stringValue": "call-ask"
+                  }
+                },
+                {
+                  "key": "acta.step.kind",
+                  "value": {
+                    "stringValue": "note"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "15"
+                  }
+                },
+                {
+                  "key": "acta.step",
+                  "value": {
+                    "stringValue": "{\"id\":\"call-ask\",\"kind\":\"note\",\"label\":\"\",\"tool\":{\"name\":\"AskUserQuestion\",\"call\":\"call-ask\"},\"slot\":{\"response\":4,\"call\":1}}"
+                  }
+                },
+                {
+                  "key": "acta.step.state",
+                  "value": {
+                    "stringValue": "ok"
+                  }
+                },
+                {
+                  "key": "acta.seq.ended",
+                  "value": {
+                    "intValue": "17"
+                  }
+                },
+                {
+                  "key": "acta.step.end",
+                  "value": {
+                    "stringValue": "{\"state\":\"ok\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "f08bc5497242c00b",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "execute_tool Task",
+              "kind": 1,
+              "startTimeUnixNano": "1768478412000000000",
+              "endTimeUnixNano": "1768478414000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "Task"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call-task"
+                  }
+                },
+                {
+                  "key": "acta.step.id",
+                  "value": {
+                    "stringValue": "call-task"
+                  }
+                },
+                {
+                  "key": "acta.step.kind",
+                  "value": {
+                    "stringValue": "tool"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "20"
+                  }
+                },
+                {
+                  "key": "acta.step",
+                  "value": {
+                    "stringValue": "{\"id\":\"call-task\",\"kind\":\"tool\",\"label\":\"\",\"run\":\"s1/call-task\",\"tool\":{\"name\":\"Task\",\"call\":\"call-task\"},\"slot\":{\"response\":5,\"call\":1}}"
+                  }
+                },
+                {
+                  "key": "gen_ai.transfer.mode",
+                  "value": {
+                    "stringValue": "return_to_caller"
+                  }
+                },
+                {
+                  "key": "acta.step.state",
+                  "value": {
+                    "stringValue": "ok"
+                  }
+                },
+                {
+                  "key": "acta.seq.ended",
+                  "value": {
+                    "intValue": "28"
+                  }
+                },
+                {
+                  "key": "acta.step.end",
+                  "value": {
+                    "stringValue": "{\"state\":\"ok\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "fb916258940e0789",
+              "parentSpanId": "f08bc5497242c00b",
+              "name": "invoke_agent",
+              "kind": 1,
+              "startTimeUnixNano": "1768478412000000000",
+              "endTimeUnixNano": "1768478414000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "acta.run.id",
+                  "value": {
+                    "stringValue": "s1/call-task"
+                  }
+                },
+                {
+                  "key": "acta.run.parent",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "acta.run.cwd",
+                  "value": {
+                    "stringValue": "~/shop"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "21"
+                  }
+                },
+                {
+                  "key": "acta.run",
+                  "value": {
+                    "stringValue": "{\"id\":\"s1/call-task\",\"title\":\"\",\"parent\":\"s1\",\"fork\":{\"reason\":\"\",\"step\":\"call-task\",\"group\":\"s1:m5\"},\"join\":{\"into\":\"s1\",\"quorum\":\"all\"},\"cwd\":\"~/shop\"}"
+                  }
+                },
+                {
+                  "key": "acta.run.state",
+                  "value": {
+                    "stringValue": "done"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1768478412000000000",
+                  "name": "acta.turn.started",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "22"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":{\"id\":\"s1/call-task:u12\",\"run\":\"s1/call-task\",\"speaker\":{\"kind\":\"agent\",\"name\":\"Claude\"},\"attachments\":[]}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478412000000000",
+                  "name": "acta.turn.ended",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "24"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":\"s1/call-task:u12\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478413000000000",
+                  "name": "acta.turn.started",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "25"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":{\"id\":\"s1/call-task:u13\",\"run\":\"s1/call-task\",\"speaker\":{\"kind\":\"agent\",\"name\":\"Explore\"}}}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478414000000000",
+                  "name": "acta.turn.ended",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "29"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"turn\":\"s1/call-task:u13\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "timeUnixNano": "1768478414000000000",
+                  "name": "acta.run.state",
+                  "attributes": [
+                    {
+                      "key": "acta.seq",
+                      "value": {
+                        "intValue": "30"
+                      }
+                    },
+                    {
+                      "key": "acta.event",
+                      "value": {
+                        "stringValue": "{\"run\":\"s1/call-task\",\"state\":\"done\"}"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "b9c6e663b3d90096",
+              "parentSpanId": "fb916258940e0789",
+              "name": "chat claude-opus-5-5",
+              "kind": 3,
+              "startTimeUnixNano": "1768478413000000000",
+              "endTimeUnixNano": "1768478413000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "anthropic"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-opus-5-5"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "claude-opus-5-5"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "m6"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "end_turn"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "10"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "5"
+                  }
+                },
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1/call-task:u13"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "27"
+                  }
+                },
+                {
+                  "key": "acta.usage",
+                  "value": {
+                    "stringValue": "{\"turn\":\"s1/call-task:u13\",\"response\":1,\"id\":\"m6\",\"model\":\"claude-opus-5-5\",\"provider\":\"anthropic\",\"finish\":\"end_turn\",\"usage\":{\"input\":10,\"output\":5}}"
+                  }
+                }
+              ]
+            },
+            {
+              "traceId": "08dc8307b57be76c08d21307b572d497",
+              "spanId": "70e008d95b2f04c5",
+              "parentSpanId": "57538f75ce1c4758",
+              "name": "chat claude-opus-5-5",
+              "kind": 3,
+              "startTimeUnixNano": "1768478414000000000",
+              "endTimeUnixNano": "1768478415000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "anthropic"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-opus-5-5"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "claude-opus-5-5"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "m7"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "end_turn"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "10"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "5"
+                  }
+                },
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "s1"
+                  }
+                },
+                {
+                  "key": "acta.turn.id",
+                  "value": {
+                    "stringValue": "s1:u2"
+                  }
+                },
+                {
+                  "key": "acta.seq",
+                  "value": {
+                    "intValue": "32"
+                  }
+                },
+                {
+                  "key": "acta.usage",
+                  "value": {
+                    "stringValue": "{\"turn\":\"s1:u2\",\"response\":6,\"id\":\"m7\",\"model\":\"claude-opus-5-5\",\"provider\":\"anthropic\",\"finish\":\"end_turn\",\"usage\":{\"input\":10,\"output\":5}}"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

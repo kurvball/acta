@@ -46,6 +46,24 @@ export const COMMANDS: Command[] = [
     says: 'Prints the canonical form of a record: the form two runs of the same work share, with structural ids and no times, usage or source ids. The canonical algorithm page specifies it.',
     options: [{ flag: '--json', says: 'Prints the JSON on one line.' }],
   },
+  {
+    name: 'otel export',
+    args: '<record.json>',
+    says: "Prints a record as OpenTelemetry spans, OTLP/JSON, by the GenAI conventions: a run is invoke_agent, a model call chat, a tool step execute_tool. The record's text, tool inputs and results stay out unless asked for.",
+    options: [
+      {
+        flag: '--content',
+        says: 'Puts the content in too: text, tool inputs and results, what asks said. A record exported with it and imported back has the same canonical form.',
+      },
+      { flag: '--compact', says: 'Prints the JSON on one line.' },
+    ],
+  },
+  {
+    name: 'otel import',
+    args: '<spans.json>',
+    says: 'Reads OpenTelemetry spans, OTLP/JSON, and prints a record of the run, scrubbed. Spans Acta wrote come back whole; spans another tool wrote are read by the GenAI conventions.',
+    options: [{ flag: '--compact', says: 'Prints the JSON on one line.' }],
+  },
   { name: 'help', args: '', says: 'Prints how to use the command.', options: [] },
   { name: '--version', args: '', says: "Prints Acta's version.", options: [] },
 ];

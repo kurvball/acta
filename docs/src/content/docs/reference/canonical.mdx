@@ -10,7 +10,9 @@ import Since from '../../../components/Since.astro';
 
 The canonical form is the form two runs of the same work share. This page specifies it completely: an implementation
 that follows these rules and passes the [test vectors](#test-vectors) computes the same form as `acta canonical`. The
-form carries the algorithm's `version`, `1` here; compare two records with one version of it.
+form carries the algorithm's `version`, `1` here; compare two records with one version of it. Any change to a rule that
+changes a form raises the version, a new kept field included, so a form made by one set of rules is never compared with
+one made by another.
 
 The output is `{ version, runs, docs }`, described by `canonical.schema.json`.
 

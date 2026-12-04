@@ -27,7 +27,9 @@ public API:
 
 - **The JSON**, as `schema/v1/*.schema.json` describes it: the record, the run model and the canonical form, every
   field, every event type and every closed list of words.
-- **The canonical algorithm**, as its reference page specifies it: two records that were equal stay equal.
+- **The canonical algorithm**, as its reference page specifies it: two records that were equal stay equal. Any change
+  to a rule that changes a form raises `CANONICAL_VERSION`, which every form carries, even in a minor release, so a
+  tool never compares forms made by different rules.
 - **The exports** from `@kurvball/acta` and its subpaths, and what each one means: the types, the reducer, the readers,
   `canonical`, scrubbing and the OpenTelemetry mapping.
 - **What a reader produces** from the same input, and what scrubbing removes.

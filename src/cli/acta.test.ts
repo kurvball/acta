@@ -137,6 +137,30 @@ describe('acta', () => {
     expect(main(['canonical', 'nowhere.json']).code).toBe(1);
   });
 
+  it('exports a record to OpenTelemetry spans and imports them back to the same canonical form', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'acta-otel-'));
+    try {
+      const record = 'schema/v1/samples/record-agent-sdk.json';
+      const bare = main(['otel', 'export', record]);
+      expect(bare.code).toBe(0);
+      expect(bare.out).not.toContain('Tidy the shop folder');
+      const full = main(['otel', 'export', record, '--content', '--compact']);
+      expect(full.out.trim().split('\n')).toHaveLength(1);
+      const spans = join(folder, 'spans.json');
+      writeFileSync(spans, full.out);
+      const back = main(['otel', 'import', spans]);
+      expect(back.code).toBe(0);
+      const imported = join(folder, 'back.json');
+      writeFileSync(imported, back.out);
+      expect(main(['canonical', imported, '--json']).out).toBe(main(['canonical', record, '--json']).out);
+      expect(main(['otel']).code).toBe(2);
+      expect(main(['otel', 'import', record]).code).toBe(1);
+      expect(main(['otel', 'export', record, '--strict']).code).toBe(2);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it('reports what version 1 doesn’t know only when asked to be strict', () => {
     const folder = mkdtempSync(join(tmpdir(), 'acta-strict-'));
     try {

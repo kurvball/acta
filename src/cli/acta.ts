@@ -2,6 +2,9 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { canonical, canonicalText } from '../canonical/canonical.ts';
+import { toOtlp } from '../otel/export.ts';
+import { fromOtlp } from '../otel/import.ts';
+import type { Otlp } from '../otel/otlp.ts';
 import type { RunRecord } from '../record/events.ts';
 import { check } from './check.ts';
 import { record, summary } from './record.ts';
@@ -88,6 +91,37 @@ function checkCommand(rest: string[]): Said {
   return { code: 1, out: '', err: `${lines.join('\n')}\n` };
 }
 
+const printed = (value: unknown, compact: boolean): string =>
+  `${compact ? JSON.stringify(value) : JSON.stringify(value, null, 2)}\n`;
+
+function otelCommand(rest: string[]): Said {
+  const [what, ...args] = rest;
+  const allowed = what === 'export' ? ['--content', '--compact'] : ['--compact'];
+  if (what !== 'export' && what !== 'import')
+    return { code: 2, out: '', err: `acta otel needs export or import.\n\n${USAGE}\n` };
+  const unknown = args.find((arg) => arg.startsWith('--') && !allowed.includes(arg));
+  if (unknown) return { code: 2, out: '', err: `acta otel ${what} has no option ${unknown}.\n\n${USAGE}\n` };
+  const file = args.find((arg) => !arg.startsWith('--'));
+  if (!file) return { code: 2, out: '', err: `acta otel ${what} needs a file.\n\n${USAGE}\n` };
+  const read = readRecord(file);
+  if (read.said) return read.said;
+  const compact = args.includes('--compact');
+  if (what === 'import') {
+    const spans = read.value as Partial<Otlp> | null;
+    if (!spans || !Array.isArray(spans.resourceSpans))
+      return { code: 1, out: '', err: `${file} holds no OTLP/JSON spans.\n` };
+    return { code: 0, out: printed(fromOtlp(spans as Otlp), compact), err: '' };
+  }
+  const result = check(read.value);
+  if (result.problems.some((problem) => problem.path !== '/source'))
+    return { code: 1, out: '', err: `${file} fails acta check; check it first.\n` };
+  return {
+    code: 0,
+    out: printed(toOtlp(read.value as RunRecord, { content: args.includes('--content') }), compact),
+    err: '',
+  };
+}
+
 export function main(args: string[]): Said {
   const [command, ...rest] = args;
   if (command === undefined || command === 'help' || command === '--help')
@@ -96,6 +130,7 @@ export function main(args: string[]): Said {
   if (command === 'record') return recordCommand(rest);
   if (command === 'check') return checkCommand(rest);
   if (command === 'canonical') return canonicalCommand(rest);
+  if (command === 'otel') return otelCommand(rest);
   return { code: 2, out: '', err: `acta has no command “${command}”.\n\n${USAGE}\n` };
 }
 
