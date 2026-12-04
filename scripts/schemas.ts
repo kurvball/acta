@@ -20,6 +20,8 @@ import { fromClaudeCode } from '../src/claude-code/claude-code.ts';
 import { readLines, subagentsBeside } from '../src/cli/record.ts';
 import type { RunRecord } from '../src/record/events.ts';
 import { replay } from '../src/record/reduce.ts';
+import { canonical, canonicalText } from '../src/canonical/canonical.ts';
+import { twin } from '../test/records/twins.ts';
 
 type Schema = Record<string, unknown>;
 
@@ -77,11 +79,32 @@ const role = object(
   ['id', 'version', 'hash'],
 );
 const told = object({ role, rendering: sha256, target: word }, ['role', 'rendering', 'target']);
-const runFields = { id, title: string, parent: id, activity: string, fork, join, model: string, told };
+const spelled: Schema = { type: 'string', pattern: '^[a-z][a-z0-9_.-]*$' };
+const count: Schema = { type: 'integer', minimum: 0 };
+const runFields = {
+  id,
+  title: string,
+  parent: id,
+  activity: string,
+  fork,
+  join,
+  model: string,
+  told,
+  cwd: string,
+};
+const usage = object(
+  { input: count, output: count, cacheRead: count, cacheWrite: count, reasoning: count },
+  [],
+);
+const tool = object({ name: string, call: string, input: {} }, ['name']);
+const slot = object({ response: { type: 'integer', minimum: 1 }, call: { type: 'integer', minimum: 1 } }, [
+  'response',
+  'call',
+]);
 
 const DEFS: Record<string, Schema> = {
   RunState: oneOf(RUN_STATES),
-  Run: object({ ...runFields, state: ref('RunState'), started: time, ended: time }, [
+  Run: object({ ...runFields, state: ref('RunState'), reason: word, started: time, ended: time }, [
     'id',
     'title',
     'state',
@@ -102,8 +125,32 @@ const DEFS: Record<string, Schema> = {
       started: time,
       ended: time,
       run: id,
+      ownKind: word,
+      tool: ref('Tool'),
+      slot: ref('Slot'),
+      reason: word,
+      exit: { type: 'integer' },
+      files: list(ref('StepFile')),
     },
     ['id', 'kind', 'label', 'state', 'started'],
+  ),
+  Tool: tool,
+  Slot: slot,
+  Usage: usage,
+  StepFile: object({ path: string, change: oneOf(FILE_CHANGES), added: count, removed: count }, [
+    'path',
+    'change',
+  ]),
+  Call: object(
+    {
+      response: { type: 'integer', minimum: 1 },
+      id: string,
+      model: string,
+      provider: spelled,
+      finish: spelled,
+      usage: ref('Usage'),
+    },
+    ['usage'],
   ),
   Turn: object(
     {
@@ -117,6 +164,14 @@ const DEFS: Record<string, Schema> = {
       attachments: list(ref('Attachment')),
       started: time,
       ended: time,
+      said: list(object({ response: { type: 'integer', minimum: 1 }, text: string }, ['text'])),
+      calls: list(ref('Call')),
+      usage: ref('Usage'),
+      model: string,
+      provider: spelled,
+      finish: spelled,
+      reason: word,
+      output: {},
     },
     ['id', 'run', 'speaker', 'text', 'state', 'steps', 'attachments', 'started'],
   ),
@@ -178,6 +233,104 @@ export function runModelSchema(): Schema {
   };
 }
 
+export function canonicalSchema(): Schema {
+  const root = object(
+    { version: { type: 'integer', minimum: 1 }, runs: list(ref('Run')), docs: list(ref('Doc')) },
+    ['version', 'runs', 'docs'],
+  );
+  const defs: Record<string, Schema> = {
+    ...DEFS,
+    Told: told,
+    Run: object(
+      {
+        id,
+        parent: id,
+        title: string,
+        state: ref('RunState'),
+        reason: word,
+        model: string,
+        told: ref('Told'),
+        fork: object({ reason: string, step: id, group: id }, ['reason']),
+        join,
+        turns: list(ref('Turn')),
+        asks: list(ref('Ask')),
+        docs: list(ref('Doc')),
+      },
+      ['id', 'state', 'turns', 'asks', 'docs'],
+    ),
+    Turn: object(
+      {
+        id,
+        speaker: ref('Speaker'),
+        text: string,
+        said: list(object({ response: { type: 'integer', minimum: 1 }, text: string }, ['text'])),
+        state: oneOf(TURN_STATES),
+        reason: word,
+        model: string,
+        finish: spelled,
+        output: {},
+        attachments: list(string),
+        steps: list(ref('Step')),
+      },
+      ['id', 'speaker', 'text', 'state', 'steps'],
+    ),
+    Step: object(
+      {
+        id,
+        kind: word,
+        tool: object({ name: string, input: {} }, ['name']),
+        state: oneOf(STEP_STATES),
+        reason: word,
+        exit: { type: 'integer' },
+        files: list(ref('StepFile')),
+        detail: string,
+        run: id,
+      },
+      ['id', 'kind', 'state'],
+    ),
+    Ask: object(
+      {
+        id,
+        step: id,
+        from: string,
+        says: string,
+        choices: list(ref('Choice')),
+        other: { type: 'boolean' },
+        risk: string,
+        command: string,
+        waiting: oneOf(ASK_WAITING),
+        state: oneOf(ASK_STATES),
+        answer: object({ choice: id, text: string, by: string }, ['by']),
+      },
+      ['id', 'from', 'says', 'choices', 'waiting', 'state'],
+    ),
+    Doc: object(
+      {
+        id,
+        title: string,
+        kind: string,
+        state: oneOf(DOC_STATES),
+        sections: list(
+          object(
+            { heading: string, state: oneOf(SECTION_STATES), before: string, blocks: list(ref('Block')) },
+            ['heading', 'blocks'],
+          ),
+        ),
+      },
+      ['id', 'title', 'sections'],
+    ),
+  };
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: `${ID}canonical.schema.json`,
+    title: 'Acta canonical form',
+    description:
+      'A record in the form two runs of the same work share: structural ids, no times, usage or source ids, paths relative to each run’s folder. The algorithm page specifies every rule.',
+    ...root,
+    $defs: used(root, defs),
+  };
+}
+
 export function checkSchema(): Schema {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -220,7 +373,11 @@ export function recordSchema(): Schema {
     'run',
     'speaker',
   ]);
-  const stepStart = object({ id, kind: word, label: string, run: id }, ['id', 'kind', 'label']);
+  const stepStart = object({ id, kind: word, label: string, run: id, tool: ref('Tool'), slot: ref('Slot') }, [
+    'id',
+    'kind',
+    'label',
+  ]);
   const askOpen = object(
     {
       id,
@@ -239,21 +396,51 @@ export function recordSchema(): Schema {
   const nullable = { type: ['string', 'null'] };
   const events = [
     event('run.started', { run: runStart }, ['run']),
-    event('run.state', { run: id, state: ref('RunState') }, ['run', 'state']),
+    event('run.state', { run: id, state: ref('RunState'), reason: word }, ['run', 'state']),
     event('run.activity', { run: id, activity: nullable }, ['run', 'activity']),
     event('turn.started', { turn: turnStart }, ['turn']),
-    event('turn.text', { turn: id, text: string, mode: oneOf(['append', 'replace']) }, [
-      'turn',
-      'text',
-      'mode',
-    ]),
+    event(
+      'turn.text',
+      {
+        turn: id,
+        text: string,
+        mode: oneOf(['append', 'replace']),
+        response: { type: 'integer', minimum: 1 },
+      },
+      ['turn', 'text', 'mode'],
+    ),
     event('turn.activity', { turn: id, activity: nullable }, ['turn', 'activity']),
-    event('turn.ended', { turn: id, state: oneOf(without(TURN_STATES, 'streaming')) }, ['turn', 'state']),
+    event(
+      'turn.usage',
+      {
+        turn: id,
+        response: { type: 'integer', minimum: 1 },
+        id: string,
+        model: string,
+        provider: spelled,
+        finish: spelled,
+        usage: ref('Usage'),
+      },
+      ['turn', 'usage'],
+    ),
+    event(
+      'turn.ended',
+      { turn: id, state: oneOf(without(TURN_STATES, 'streaming')), reason: word, output: {} },
+      ['turn', 'state'],
+    ),
     event('step.started', { turn: id, step: stepStart }, ['turn', 'step']),
-    event('step.ended', { step: id, state: oneOf(without(STEP_STATES, 'running')), detail: string }, [
-      'step',
-      'state',
-    ]),
+    event(
+      'step.ended',
+      {
+        step: id,
+        state: oneOf(without(STEP_STATES, 'running')),
+        detail: string,
+        reason: word,
+        exit: { type: 'integer' },
+        files: list(ref('StepFile')),
+      },
+      ['step', 'state'],
+    ),
     event('ask.opened', { ask: askOpen }, ['ask']),
     event(
       'ask.closed',
@@ -325,11 +512,37 @@ export function samples(): Record<string, unknown> {
   };
 }
 
+export function vectors(): Record<string, unknown> {
+  const forked = fromClaudeCode(readLines(readFileSync(FORKED, 'utf8')).lines, {
+    subagents: subagentsBeside(FORKED),
+  });
+  const a = twin({ folder: '/srv/a/shop', ids: 'a', minute: 1, thoughts: 1, firstDone: 'read' });
+  const b = twin({ folder: '/tmp/work/shop', ids: 'b', minute: 7, thoughts: 2, firstDone: 'test' });
+  const refused = twin({
+    folder: '/tmp/work/shop',
+    ids: 'c',
+    minute: 3,
+    thoughts: 0,
+    firstDone: 'read',
+    refused: true,
+  });
+  const out: Record<string, unknown> = {};
+  for (const [name, record] of Object.entries({ forked, 'twin-a': a, 'twin-b': b, refused })) {
+    out[`${name}.record.json`] = record;
+    out[`${name}.canonical.json`] = JSON.parse(canonicalText(canonical(record)));
+  }
+  return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = fileURLToPath(new URL('../schema/v1/', import.meta.url));
   writeFileSync(`${folder}run-model.schema.json`, schemaText(runModelSchema()));
   writeFileSync(`${folder}record.schema.json`, schemaText(recordSchema()));
   writeFileSync(`${folder}check.schema.json`, schemaText(checkSchema()));
+  writeFileSync(`${folder}canonical.schema.json`, schemaText(canonicalSchema()));
+  mkdirSync(`${folder}samples/canonical`, { recursive: true });
+  for (const [name, vector] of Object.entries(vectors()))
+    writeFileSync(`${folder}samples/canonical/${name}`, `${JSON.stringify(vector, null, 2)}\n`);
   mkdirSync(`${folder}samples`, { recursive: true });
   for (const [name, sample] of Object.entries(samples()))
     writeFileSync(`${folder}samples/${name}`, `${JSON.stringify(sample, null, 2)}\n`);

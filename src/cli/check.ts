@@ -3,6 +3,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { replay } from '../record/reduce.ts';
 import { scrubJson, scrubText } from '../scrub/scrub.ts';
 import type { RunRecord } from '../record/events.ts';
+import { unknownIn } from './strict.ts';
 
 export interface Problem {
   path: string;
@@ -59,7 +60,7 @@ const NO_SOURCE: Problem = {
   message: 'is missing: a record names its source, such as {"kind":"hand"}',
 };
 
-export function check(value: unknown): Checked {
+export function check(value: unknown, options: { strict?: boolean } = {}): Checked {
   const problems: Problem[] = [];
   const valid = validator();
   if (!valid(value)) {
@@ -73,6 +74,7 @@ export function check(value: unknown): Checked {
     }
   }
   problems.push(...badTimes(value));
+  if (options.strict) problems.push(...unknownIn(value));
   const scrubbed: string[] = [];
   changedPaths(value, scrubJson(value), '', scrubbed);
   for (const path of scrubbed)

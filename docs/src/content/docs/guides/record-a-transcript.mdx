@@ -19,7 +19,7 @@ session under `~/.claude/projects/`, and a sub-agent's transcripts sit in a fold
    ```console title="Terminal"
    $ pnpm exec acta record session.jsonl > session.json
    Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.
-   Scrubbed 0 home paths, 0 email addresses and 0 secrets.
+   Scrubbed 3 home paths, 0 email addresses and 0 secrets.
    ```
 
 2. **Keep tool results, if you need them.** `--details` keeps the first 40 lines of each tool result, scrubbed. Here
@@ -28,7 +28,7 @@ session under `~/.claude/projects/`, and a sub-agent's transcripts sit in a fold
    ```console title="Terminal"
    $ pnpm exec acta record trouble.jsonl --details > trouble.json
    Recorded 4 turns, 2 steps and 0 sub-agents from trouble.jsonl.
-   Scrubbed 0 home paths, 1 email address and 1 secret.
+   Scrubbed 1 home path, 1 email address and 2 secrets.
    ```
 
 3. **Check it.** `acta check` validates the record against its schema and fails on anything scrubbing would remove:

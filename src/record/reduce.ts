@@ -4,10 +4,12 @@ import {
   isSettled,
   STEP_KINDS,
   type Ask,
+  type Call,
   type RunModel,
   type Step,
   type StepKind,
   type Turn,
+  type Usage,
 } from './model.ts';
 
 const replaceWhere = <T extends { id: string }>(items: T[], id: string, change: (item: T) => T): T[] => {
@@ -30,9 +32,71 @@ function endTurn(turn: Turn, event: Extract<RunEvent, { type: 'turn.ended' }>): 
   const steps = turn.steps.map((step) =>
     step.state === 'running' ? { ...step, state: 'failed' as const, ended: event.at } : step,
   );
-  const settled = { ...turn, state: event.state, ended: event.at, steps };
+  const settled: Turn = { ...turn, state: event.state, ended: event.at, steps };
   delete settled.activity;
+  if (event.reason !== undefined) settled.reason = event.reason;
+  if (event.output !== undefined) settled.output = event.output;
   return settled;
+}
+
+const USAGE_KEYS = ['input', 'output', 'cacheRead', 'cacheWrite', 'reasoning'] as const;
+
+function totalOf(calls: Call[]): Usage {
+  const total: Usage = {};
+  for (const call of calls)
+    for (const key of USAGE_KEYS) {
+      const value = call.usage[key];
+      if (typeof value === 'number') total[key] = (total[key] ?? 0) + value;
+    }
+  return total;
+}
+
+function withCall(turn: Turn, event: Extract<RunEvent, { type: 'turn.usage' }>): Turn {
+  const call: Call = {
+    usage: event.usage,
+    ...(event.response !== undefined && { response: event.response }),
+    ...(event.id !== undefined && { id: event.id }),
+    ...(event.model !== undefined && { model: event.model }),
+    ...(event.provider !== undefined && { provider: event.provider }),
+    ...(event.finish !== undefined && { finish: event.finish }),
+  };
+  const before = turn.calls ?? [];
+  const same = before.findIndex((each) =>
+    call.id !== undefined
+      ? each.id === call.id
+      : call.response !== undefined && each.response === call.response,
+  );
+  const calls =
+    same === -1 ? [...before, call] : before.map((each, at) => (at === same ? { ...each, ...call } : each));
+  const rank = (each: Call): number => each.response ?? Number.MAX_SAFE_INTEGER;
+  const ordered = calls
+    .map((each, place) => ({ each, place }))
+    .sort((x, y) => rank(x.each) - rank(y.each) || x.place - y.place)
+    .map(({ each }) => each);
+  const next: Turn = { ...turn, calls, usage: totalOf(calls) };
+  for (const key of ['model', 'provider', 'finish'] as const) {
+    const value = ordered.findLast((each) => each[key] !== undefined)?.[key];
+    if (value !== undefined) next[key] = value;
+  }
+  return next;
+}
+
+function withText(turn: Turn, event: Extract<RunEvent, { type: 'turn.text' }>): Turn {
+  const text = event.mode === 'append' ? turn.text + event.text : event.text;
+  if (event.response === undefined) {
+    const next = { ...turn, text };
+    if (event.mode === 'replace') delete next.said;
+    return next;
+  }
+  const before = event.mode === 'replace' ? [] : (turn.said ?? []);
+  const at = before.findIndex((each) => each.response === event.response);
+  const said =
+    at === -1
+      ? [...before, { response: event.response, text: event.text }].sort(
+          (x, y) => (x.response ?? 0) - (y.response ?? 0),
+        )
+      : before.map((each, index) => (index === at ? { ...each, text: each.text + event.text } : each));
+  return { ...turn, text, said };
 }
 
 export function reduce(model: RunModel, event: RunEvent): RunModel {
@@ -57,6 +121,9 @@ function apply(model: RunModel, event: RunEvent): RunModel {
         ...model,
         runs: replaceWhere(model.runs, event.run, (run) => {
           const next = { ...run, state: event.state };
+          if (event.reason !== undefined && (event.state === 'failed' || event.state === 'stopped'))
+            next.reason = event.reason;
+          else delete next.reason;
           if (isSettled(event.state)) {
             next.ended = event.at;
             delete next.activity;
@@ -90,13 +157,9 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       return { ...model, turns: [...model.turns, turn] };
     }
     case 'turn.text':
-      return {
-        ...model,
-        turns: replaceWhere(model.turns, event.turn, (turn) => ({
-          ...turn,
-          text: event.mode === 'append' ? turn.text + event.text : event.text,
-        })),
-      };
+      return { ...model, turns: replaceWhere(model.turns, event.turn, (turn) => withText(turn, event)) };
+    case 'turn.usage':
+      return { ...model, turns: replaceWhere(model.turns, event.turn, (turn) => withCall(turn, event)) };
     case 'turn.activity':
       return {
         ...model,
@@ -114,7 +177,13 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       const kind = (STEP_KINDS as readonly string[]).includes(event.step.kind)
         ? (event.step.kind as StepKind)
         : 'tool';
-      const step: Step = { ...event.step, kind, state: 'running', started: event.at };
+      const step: Step = {
+        ...event.step,
+        kind,
+        state: 'running',
+        started: event.at,
+        ...(kind !== event.step.kind && { ownKind: event.step.kind }),
+      };
       return {
         ...model,
         turns: replaceWhere(model.turns, event.turn, (turn) => ({ ...turn, steps: [...turn.steps, step] })),
@@ -128,6 +197,9 @@ function apply(model: RunModel, event: RunEvent): RunModel {
           state: event.state,
           ended: event.at,
           ...(event.detail !== undefined && { detail: event.detail }),
+          ...(event.reason !== undefined && { reason: event.reason }),
+          ...(event.exit !== undefined && { exit: event.exit }),
+          ...(event.files !== undefined && { files: event.files }),
         })),
       };
     case 'ask.opened': {

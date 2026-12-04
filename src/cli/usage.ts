@@ -34,7 +34,17 @@ export const COMMANDS: Command[] = [
         flag: '--json',
         says: 'Prints the result as JSON, as schema/v1/check.schema.json describes: ok, and each problem with its path.',
       },
+      {
+        flag: '--strict',
+        says: "Also reports every field and event type version 1 doesn't know, which an open schema lets through: a misspelt field, for one.",
+      },
     ],
+  },
+  {
+    name: 'canonical',
+    args: '<record.json>',
+    says: 'Prints the canonical form of a record: the form two runs of the same work share, with structural ids and no times, usage or source ids. The canonical algorithm page specifies it.',
+    options: [{ flag: '--json', says: 'Prints the JSON on one line.' }],
   },
   { name: 'help', args: '', says: 'Prints how to use the command.', options: [] },
   { name: '--version', args: '', says: "Prints Acta's version.", options: [] },

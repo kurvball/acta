@@ -36,11 +36,20 @@ started shows the turn streaming and the read running:
 It prints `streaming running ""`. The reducer ignores an event for an id it doesn't know, so a partial record still
 folds.
 
+## Calls and tools
+
+An agent's turn is made of calls to a model. `turn.usage` records each call: its tokens, the model and how it
+finished, so the turn holds its `calls`, their total `usage`, and the `model` and `finish` of its last call. A step that
+came from a tool call names the tool and where the call stood: the `slot` `{ response: 1, call: 2 }` is the second tool
+call of the turn's first response, which stays true whichever call finished first. A run keeps
+its working folder as `cwd`, scrubbed like every path.
+
 ## How version 1 grows
 
 The record only grows within version 1: a new optional field, or a new event type. A reader ignores a field or an event
 type it doesn't know, and the reducer reads a step kind it doesn't know as `tool`. A shape that changes is a major
 release and a `schema/v2/`. Each schema stands alone, so a tool can keep a copy and validate with it.
+`acta check --strict` lists what the record holds that this version doesn't know.
 
 ## What a record leaves out
 
@@ -52,3 +61,4 @@ record keeps either way.
 
 - [JSON contract](/reference/json/)
 - [Scrubbing](/concepts/scrubbing/)
+- [Comparing runs](/concepts/comparing/)

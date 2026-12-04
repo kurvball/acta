@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { canonical, canonicalText } from '../canonical/canonical.ts';
+import type { RunRecord } from '../record/events.ts';
 import { check } from './check.ts';
 import { record, summary } from './record.ts';
 import { usage } from './usage.ts';
@@ -44,19 +46,38 @@ function recordCommand(rest: string[]): Said {
   }
 }
 
-function checkCommand(rest: string[]): Said {
+function readRecord(file: string): { value?: unknown; said?: Said } {
+  if (!existsSync(file)) return { said: { code: 1, out: '', err: `${file} doesn't exist.\n` } };
+  try {
+    return { value: JSON.parse(readFileSync(file, 'utf8')) };
+  } catch {
+    return { said: { code: 1, out: '', err: `${file} isn't JSON.\n` } };
+  }
+}
+
+function canonicalCommand(rest: string[]): Said {
   const unknown = rest.find((arg) => arg.startsWith('--') && arg !== '--json');
+  if (unknown) return { code: 2, out: '', err: `acta canonical has no option ${unknown}.\n\n${USAGE}\n` };
+  const file = rest.find((arg) => !arg.startsWith('--'));
+  if (!file) return { code: 2, out: '', err: `acta canonical needs a record file.\n\n${USAGE}\n` };
+  const read = readRecord(file);
+  if (read.said) return read.said;
+  const result = check(read.value);
+  if (result.problems.some((problem) => problem.path !== '/source'))
+    return { code: 1, out: '', err: `${file} fails acta check; check it first.\n` };
+  const form = JSON.parse(canonicalText(canonical(read.value as RunRecord))) as unknown;
+  const json = rest.includes('--json') ? JSON.stringify(form) : JSON.stringify(form, null, 2);
+  return { code: 0, out: `${json}\n`, err: '' };
+}
+
+function checkCommand(rest: string[]): Said {
+  const unknown = rest.find((arg) => arg.startsWith('--') && arg !== '--json' && arg !== '--strict');
   if (unknown) return { code: 2, out: '', err: `acta check has no option ${unknown}.\n\n${USAGE}\n` };
   const file = rest.find((arg) => !arg.startsWith('--'));
   if (!file) return { code: 2, out: '', err: `acta check needs a record file.\n\n${USAGE}\n` };
-  if (!existsSync(file)) return { code: 1, out: '', err: `${file} doesn't exist.\n` };
-  let value: unknown;
-  try {
-    value = JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    return { code: 1, out: '', err: `${file} isn't JSON.\n` };
-  }
-  const result = check(value);
+  const read = readRecord(file);
+  if (read.said) return read.said;
+  const result = check(read.value, { strict: rest.includes('--strict') });
   if (rest.includes('--json'))
     return { code: result.ok ? 0 : 1, out: `${JSON.stringify(result)}\n`, err: '' };
   if (result.ok)
@@ -74,6 +95,7 @@ export function main(args: string[]): Said {
   if (command === '--version') return { code: 0, out: `${version()}\n`, err: '' };
   if (command === 'record') return recordCommand(rest);
   if (command === 'check') return checkCommand(rest);
+  if (command === 'canonical') return canonicalCommand(rest);
   return { code: 2, out: '', err: `acta has no command “${command}”.\n\n${USAGE}\n` };
 }
 

@@ -5,7 +5,6 @@ import {
   editedText,
   firstLine,
   MARKDOWN_FILE,
-  originalOf,
   questionsIn,
   record,
   refusedIn,
@@ -16,10 +15,21 @@ import {
   text,
   type Json,
 } from './tools.ts';
+import {
+  EXIT,
+  fileName,
+  filesOf,
+  INTERRUPTED,
+  personText,
+  previousOf,
+  RESULT_REASONS,
+  STOP_REASONS,
+  usageOf,
+} from './lines.ts';
 import type { RunEvent, RunRecord, Source } from '../record/events.ts';
 import { scrubJson } from '../scrub/scrub.ts';
 import { docFromMarkdown } from '../markdown/markdown.ts';
-import type { Attachment, Doc, Quorum, RunState, StepState } from '../record/model.ts';
+import type { Attachment, Doc, Quorum, RunState, Slot, StepState } from '../record/model.ts';
 
 const SECOND = 1000;
 
@@ -64,29 +74,8 @@ interface Place {
   hasText: boolean;
   speaker: string;
   lead: string;
-}
-
-const INTERRUPTED = /^\[Request interrupted by user/;
-const WRAPPER =
-  /<(system-reminder|command-name|command-message|command-args|local-command-stdout|local-command-stderr)>[\s\S]*?<\/\1>/g;
-
-function personText(content: unknown): { said: string; images: number } {
-  if (typeof content === 'string') return { said: content.replace(WRAPPER, '').trim(), images: 0 };
-  const parts = blocks(content);
-  const said = parts
-    .filter((block) => block.type === 'text')
-    .map((block) => text(block.text))
-    .join('\n\n')
-    .replace(WRAPPER, '')
-    .trim();
-  return { said, images: parts.filter((block) => block.type === 'image').length };
-}
-
-const fileName = (path: string): string => path.split(/[\\/]/).at(-1) ?? path;
-
-function previousOf(path: string, line: Json): Doc | undefined {
-  const original = originalOf(line);
-  return original === null ? undefined : docFromMarkdown(path, original, fileName(path));
+  responses: Map<string, { index: number; calls: number }>;
+  cwd: string;
 }
 
 export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeReader {
@@ -115,7 +104,14 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
   const placeOf = (id: string): Place => {
     let place = places.get(id);
     if (!place) {
-      place = { turn: null, hasText: false, speaker: agent, lead: options.person ?? 'You' };
+      place = {
+        turn: null,
+        hasText: false,
+        speaker: agent,
+        lead: options.person ?? 'You',
+        responses: new Map(),
+        cwd: '',
+      };
       places.set(id, place);
     }
     return place;
@@ -125,18 +121,26 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
     started = true;
     if (!run) run = text(line.sessionId) || text(line.session_id) || 'session';
     const name = options.model ?? model;
+    const cwd = text(line.cwd);
+    if (cwd) placeOf(run).cwd = cwd;
     emit({
       type: 'run.started',
       at,
-      run: { id: run, title: options.title ?? 'Claude Code session', ...(name && { model: name }) },
+      run: {
+        id: run,
+        title: options.title ?? 'Claude Code session',
+        ...(name && { model: name }),
+        ...(cwd && { cwd }),
+      },
     });
   };
-  const endTurn = (owner: string, state: 'done' | 'stopped' | 'failed') => {
+  const endTurn = (owner: string, state: 'done' | 'stopped' | 'failed', reason?: string) => {
     const place = placeOf(owner);
     if (place.turn === null) return;
-    emit({ type: 'turn.ended', at, turn: place.turn, state });
+    emit({ type: 'turn.ended', at, turn: place.turn, state, ...(reason && { reason }) });
     place.turn = null;
     place.hasText = false;
+    place.responses = new Map();
   };
   const agentTurn = (owner: string, id: string): string => {
     const place = placeOf(owner);
@@ -151,10 +155,19 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
     return place.turn;
   };
 
-  const toolUse = (owner: string, turn: string, block: Json, cwd: string, group: string, index: number) => {
+  const toolUse = (
+    owner: string,
+    turn: string,
+    block: Json,
+    cwd: string,
+    group: string,
+    index: number,
+    slot: Slot,
+  ) => {
     const tool = text(block.name);
     const input = record(block.input) ?? {};
     const step = text(block.id) || `${turn}:tool:${index}`;
+    const call = text(block.id);
     const child = SUB_AGENT_TOOLS.has(tool) ? `${owner}/${step}` : undefined;
     const open: Pending = { tool, run: owner, input, asks: [], ...(child && { child }) };
     pending.set(step, open);
@@ -163,7 +176,14 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
       type: 'step.started',
       at,
       turn,
-      step: { id: step, kind: stepKindOf(tool), label, ...(child && { run: child }) },
+      step: {
+        id: step,
+        kind: stepKindOf(tool),
+        label,
+        ...(child && { run: child }),
+        tool: { name: tool, ...(call && { call }), ...(options.details && { input }) },
+        slot,
+      },
     });
     if (child) {
       const reason = firstLine(text(input.description) || text(input.prompt), 80) || 'A sub-agent';
@@ -179,9 +199,11 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
           parent: owner,
           fork: { reason, step, group },
           join: { into: owner, quorum },
+          ...(cwd && { cwd }),
         },
       });
       const place = placeOf(child);
+      place.cwd = cwd;
       place.speaker = text(input.subagent_type) || 'Sub-agent';
       place.lead = placeOf(owner).speaker;
     }
@@ -307,8 +329,19 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
       if (!open) continue;
       pending.delete(step);
       const state: StepState = refusedIn(line, block) ? 'refused' : block.is_error === true ? 'failed' : 'ok';
-      const detail = options.details ? clipped(resultText(block.content)) : '';
-      emit({ type: 'step.ended', at, step, state, ...(detail && { detail }) });
+      const said = resultText(block.content);
+      const detail = options.details ? clipped(said) : '';
+      const exit = open.tool === 'Bash' && state === 'failed' ? EXIT.exec(said)?.[1] : undefined;
+      const files = state === 'ok' ? filesOf(open.tool, open.input, line) : undefined;
+      emit({
+        type: 'step.ended',
+        at,
+        step,
+        state,
+        ...(detail && { detail }),
+        ...(exit !== undefined && { exit: Number(exit) }),
+        ...(files && { files }),
+      });
       closeAsks(open, line, block, state);
       if (state === 'ok') setDoc(open, line);
       if (open.child) {
@@ -327,10 +360,21 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
     }
   };
 
+  const responseOf = (owner: string, key: string) => {
+    const place = placeOf(owner);
+    let response = place.responses.get(key);
+    if (!response) {
+      response = { index: place.responses.size + 1, calls: 0 };
+      place.responses.set(key, response);
+    }
+    return response;
+  };
+
   const assistant = (owner: string, line: Json, message: Json) => {
     const id = text(line.uuid) || text(message.id) || `${count + 1}`;
     const group = `${owner}:${text(message.id) || id}`;
-    const cwd = text(line.cwd);
+    const cwd = text(line.cwd) || placeOf(owner).cwd;
+    const key = text(message.id) || id;
     for (const [index, block] of blocks(message.content).entries()) {
       if (block.type === 'text' && text(block.text).trim() !== '') {
         const turn = agentTurn(owner, id);
@@ -341,6 +385,7 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
           turn,
           text: `${place.hasText ? '\n\n' : ''}${text(block.text)}`,
           mode: 'append',
+          response: responseOf(owner, key).index,
         });
         place.hasText = true;
       } else if (block.type === 'thinking' || block.type === 'redacted_thinking') {
@@ -355,8 +400,30 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
         });
         emit({ type: 'step.ended', at, step, state: 'ok' });
       } else if (block.type === 'tool_use') {
-        toolUse(owner, agentTurn(owner, id), block, cwd, group, index);
+        const turn = agentTurn(owner, id);
+        const response = responseOf(owner, key);
+        response.calls += 1;
+        toolUse(owner, turn, block, cwd, group, index, { response: response.index, call: response.calls });
       }
+    }
+    const place = placeOf(owner);
+    const usage = usageOf(message);
+    const finish = text(message.stop_reason);
+    if (place.turn !== null && (usage || finish)) {
+      const model = text(message.model);
+      emit({
+        type: 'turn.usage',
+        at,
+        turn: place.turn,
+        response: responseOf(owner, key).index,
+        ...(text(message.id) && { id: text(message.id) }),
+        ...(model && { model }),
+        provider: 'anthropic',
+        ...(finish && { finish }),
+        usage: usage ?? {},
+      });
+      const reason = STOP_REASONS[finish];
+      if (reason) endTurn(owner, 'failed', reason);
     }
   };
 
@@ -416,9 +483,18 @@ export function claudeCodeReader(options: ClaudeCodeOptions = {}): ClaudeCodeRea
         person(owner ?? inline ?? run, line, message);
       }
     } else if (line.type === 'result' && started && owner === null && !idle) {
-      const failed = line.is_error === true;
-      endTurn(run, failed ? 'failed' : 'done');
-      emit({ type: 'run.state', at, run, state: failed ? 'failed' : 'done' });
+      const failed = line.is_error === true || text(line.subtype).startsWith('error');
+      const reason = failed ? (RESULT_REASONS[text(line.subtype)] ?? 'error') : undefined;
+      const place = placeOf(run);
+      if (place.turn !== null && line.structured_output !== undefined && !failed)
+        emit({ type: 'turn.ended', at, turn: place.turn, state: 'done', output: line.structured_output });
+      if (place.turn !== null && line.structured_output !== undefined && !failed) {
+        place.turn = null;
+        place.hasText = false;
+        place.responses = new Map();
+      }
+      endTurn(run, failed ? 'failed' : 'done', reason);
+      emit({ type: 'run.state', at, run, state: failed ? 'failed' : 'done', ...(reason && { reason }) });
       idle = true;
     }
     return out;
@@ -487,13 +563,21 @@ export function fromClaudeCode(lines: unknown[], options: ClaudeCodeOptions = {}
   });
   const events = lines.flatMap((line) => reader.read(line));
   const last = lines.map((line) => text(record(line)?.timestamp)).findLast((time) => time !== '');
+  const folders = new Map<string, string>();
   for (const [child, agentId] of reader.children) {
     const own = options.subagents?.[agentId] ?? [];
+    const cwd = own.map((line) => text(record(line)?.cwd)).find((each) => each !== '');
+    if (cwd) folders.set(child, cwd);
     for (const line of own) events.push(...reader.readAs(child, line));
     if (own.length > 0) events.push(...reader.close(child));
   }
   events.push(...reader.end(last));
   const ordered = events
+    .map((event) =>
+      event.type === 'run.started' && folders.has(event.run.id)
+        ? { ...event, run: { ...event.run, cwd: folders.get(event.run.id)! } }
+        : event,
+    )
     .map((event, order) => ({ event, order }))
     .sort((a, b) => timeOf(a.event) - timeOf(b.event) || a.order - b.order)
     .map(({ event }) => event);

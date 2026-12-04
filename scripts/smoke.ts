@@ -36,6 +36,8 @@ const FILES = [
   'dist/cli/acta.js',
   'schema/v1/record.schema.json',
   'schema/v1/run-model.schema.json',
+  'schema/v1/canonical.schema.json',
+  'schema/v1/samples/canonical/twin-a.canonical.json',
   'LICENSE',
   'README.md',
   'CHANGELOG.md',
@@ -44,13 +46,14 @@ const FILES = [
 const LEFT_OUT = /\.test\.(js|d\.ts)$/;
 
 const IMPORTS = [
-  "import { replay, scrubText, RUN_EVENT_TYPES } from '@kurvball/acta';",
+  "import { canonical, replay, scrubText, RUN_EVENT_TYPES } from '@kurvball/acta';",
   "import { fromClaudeCode } from '@kurvball/acta/claude-code';",
   "import { fromSnapshots } from '@kurvball/acta/snapshots';",
   "import { docFromMarkdown } from '@kurvball/acta/markdown';",
   "if (typeof fromClaudeCode !== 'function' || typeof fromSnapshots !== 'function' || typeof docFromMarkdown !== 'function') process.exit(1);",
   "if (replay({ version: 1, source: { kind: 'hand' }, events: [] }).runs.length !== 0 || RUN_EVENT_TYPES.length < 12) process.exit(1);",
   "if (scrubText('mail robin@example.com') !== 'mail [email]') process.exit(1);",
+  "if (canonical({ version: 1, source: { kind: 'hand' }, events: [] }).version !== 1) process.exit(1);",
 ].join('\n');
 
 function walk(folder: string): string[] {
@@ -96,8 +99,17 @@ function smoke(): void {
     assert.match(recorded.stderr, /2 sub-agents/);
     writeFileSync(join(project, 'record.json'), recorded.stdout);
     assert.match(must(bin, ['check', 'record.json'], project), /passes/);
+    const form = JSON.parse(must(bin, ['canonical', 'record.json', '--json'], project)) as {
+      version: number;
+      runs: { id: string }[];
+    };
+    assert.equal(form.version, 1);
+    assert.deepEqual(
+      form.runs.map((each) => each.id).filter((id) => !id.includes('/')),
+      ['r1'],
+    );
     process.stdout.write(
-      `The ${tarball} tarball installs, every entry loads, and acta record and acta check run in a fresh project.\n`,
+      `The ${tarball} tarball installs, every entry loads, and acta record, check and canonical run in a fresh project.\n`,
     );
   } finally {
     if (KEEP) process.stdout.write(`Kept ${work}\n`);

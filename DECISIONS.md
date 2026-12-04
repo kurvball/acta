@@ -12,3 +12,4 @@ decision. Add a line only on a person's word. `ashlar brief` gives each agent th
 - 2026-12-04 @daguenette [*] A record holds token counts, never money: a reader prices usage when it shows it.
 - 2026-12-04 @daguenette [*] Tool inputs and results are recorded only with details.
 - 2026-12-04 @daguenette [src] Every reader scrubs by default.
+- 2026-12-04 @daguenette [*] Acta 1.0.0 waits until the harness's host has written real records that pass `acta check --strict` on the machine they were made on. Phase 3 ends at 0.4.0 with Rehearse's and Cast's sign-offs, and changes within 0.x stay additive.

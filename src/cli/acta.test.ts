@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -40,13 +40,13 @@ describe('acta', () => {
     expect(said.out).not.toContain('/home/robin');
     expect(said.out.trim().split('\n')).toHaveLength(1);
     expect(said.err).toBe(
-      'Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.\nScrubbed 0 home paths, 0 email addresses and 0 secrets.\n',
+      'Recorded 6 turns, 5 steps and 2 sub-agents from session.jsonl.\nScrubbed 3 home paths, 0 email addresses and 0 secrets.\n',
     );
   });
 
   it('counts what it scrubbed', () => {
     const said = main(['record', 'test/fixtures/transcripts/trouble/session.jsonl', '--details']);
-    expect(said.err).toContain('Scrubbed 0 home paths, 1 email address and 1 secret.');
+    expect(said.err).toContain('Scrubbed 1 home path, 1 email address and 2 secrets.');
     expect(said.out).not.toContain('made-up-token-for-tests');
     expect(said.out).not.toContain('robin@example.com');
   });
@@ -120,6 +120,44 @@ describe('acta', () => {
         }),
       );
       expect(main(['check', split]).err).toContain('its text, put together, holds what scrubbing removes');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('prints a record’s canonical form, the same one the published vector holds', () => {
+    const vectors = 'schema/v1/samples/canonical';
+    const said = main(['canonical', `${vectors}/twin-b.record.json`, '--json']);
+    expect(said.code).toBe(0);
+    expect(JSON.parse(said.out)).toEqual(
+      JSON.parse(readFileSync(`${vectors}/twin-a.canonical.json`, 'utf8')) as unknown,
+    );
+    expect(said.out.trim().split('\n')).toHaveLength(1);
+    expect(main(['canonical']).code).toBe(2);
+    expect(main(['canonical', 'nowhere.json']).code).toBe(1);
+  });
+
+  it('reports what version 1 doesn’t know only when asked to be strict', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'acta-strict-'));
+    try {
+      const at = '2026-01-15T12:00:00Z';
+      const odd = join(folder, 'odd.json');
+      writeFileSync(
+        odd,
+        JSON.stringify({
+          version: 1,
+          source: { kind: 'hand' },
+          events: [
+            { type: 'run.started', at, run: { id: 'r', title: 'T', titel: 'typo' } },
+            { type: 'run.paused', at, run: 'r' },
+          ],
+        }),
+      );
+      expect(main(['check', odd]).code).toBe(0);
+      const strict = JSON.parse(main(['check', odd, '--strict', '--json']).out) as {
+        problems: { path: string }[];
+      };
+      expect(strict.problems.map((problem) => problem.path)).toEqual(['/events/0/run/titel', '/events/1']);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

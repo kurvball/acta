@@ -46,6 +46,34 @@ export interface Run {
   ended?: string;
   model?: string;
   told?: Told;
+  cwd?: string;
+  reason?: string;
+}
+
+export interface Usage {
+  input?: number;
+  output?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  reasoning?: number;
+}
+
+export interface ToolCall {
+  name: string;
+  call?: string;
+  input?: unknown;
+}
+
+export interface Slot {
+  response: number;
+  call: number;
+}
+
+export interface StepFile {
+  path: string;
+  change: FileChange;
+  added?: number;
+  removed?: number;
 }
 
 export interface Speaker {
@@ -69,6 +97,26 @@ export interface Step {
   started: string;
   ended?: string;
   run?: string;
+  ownKind?: string;
+  tool?: ToolCall;
+  slot?: Slot;
+  reason?: string;
+  exit?: number;
+  files?: StepFile[];
+}
+
+export interface Said {
+  response?: number;
+  text: string;
+}
+
+export interface Call {
+  response?: number;
+  id?: string;
+  model?: string;
+  provider?: string;
+  finish?: string;
+  usage: Usage;
 }
 
 export interface Turn {
@@ -82,6 +130,14 @@ export interface Turn {
   attachments: Attachment[];
   started: string;
   ended?: string;
+  said?: Said[];
+  calls?: Call[];
+  usage?: Usage;
+  model?: string;
+  provider?: string;
+  finish?: string;
+  reason?: string;
+  output?: unknown;
 }
 
 export interface Choice {

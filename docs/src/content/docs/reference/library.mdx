@@ -28,7 +28,19 @@ The record's types and constants, the reducer and scrubbing.
 | `scrubJson(value, counts?)`                                  | Scrubs every string in a value                                                                    |
 | `noneScrubbed()`                                             | A fresh count to pass to the two above                                                            |
 
-The run model's step kinds are a closed list: the reducer reads a kind it doesn't know as `tool`.
+The run model's step kinds are a closed list: the reducer reads a kind it doesn't know as `tool`, and keeps the kind
+the record wrote as the step's `ownKind`.
+
+### Comparing
+
+<Since v="unreleased" />
+
+| Export                | What it does                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `canonical(record)`   | The record's [canonical form](/concepts/comparing/): structural ids, no times, usage or source ids |
+| `canonicalText(form)` | The form as JSON on one line, every object's keys sorted, ready to compare as text                 |
+| `CANONICAL_VERSION`   | The version of the [canonical algorithm](/reference/canonical/) the form follows, `1`              |
+| `Canonical`           | The form, as a type                                                                                |
 
 ## `@kurvball/acta/claude-code`
 
@@ -40,6 +52,8 @@ The run model's step kinds are a closed list: the reducer reads a kind it doesn'
 | `claudeCodeReader(options?)`      | Reads a transcript line by line as it grows, and returns each line's events, scrubbed unless `scrub: false`; its `source` is the record's source from the lines read so far |
 
 Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`.
+`fromClaudeCode` takes a sub-agent's folder from its own lines; `claudeCodeReader`, reading line by line, gives it the
+folder its parent had when it started it.
 
 ## `@kurvball/acta/snapshots`
 
@@ -62,6 +76,8 @@ block included.
 <Since v="0.1.0" />
 
 The JSON Schemas, `record.schema.json`, `run-model.schema.json` and `check.schema.json`, and the samples.
+
+`canonical.schema.json`, and the canonical test vectors in `samples/canonical/`: <Since v="unreleased" />
 
 Every reader scrubs by default: `fromClaudeCode`, `claudeCodeReader` and `fromSnapshots` each take `scrub: false` for a
 local look at what they read. [Scrubbing](/concepts/scrubbing/) lists what is removed.

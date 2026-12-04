@@ -147,8 +147,15 @@
             "target"
           ]
         },
+        "cwd": {
+          "type": "string"
+        },
         "state": {
           "$ref": "#/$defs/RunState"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
         },
         "started": {
           "type": "string",
@@ -262,6 +269,29 @@
         "run": {
           "type": "string",
           "minLength": 1
+        },
+        "ownKind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "tool": {
+          "$ref": "#/$defs/Tool"
+        },
+        "slot": {
+          "$ref": "#/$defs/Slot"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "exit": {
+          "type": "integer"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepFile"
+          }
         }
       },
       "required": [
@@ -270,6 +300,122 @@
         "label",
         "state",
         "started"
+      ]
+    },
+    "Tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "call": {
+          "type": "string"
+        },
+        "input": {}
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Slot": {
+      "type": "object",
+      "properties": {
+        "response": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "call": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "response",
+        "call"
+      ]
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheRead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWrite": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasoning": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": []
+    },
+    "StepFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "changed",
+            "removed",
+            "read"
+          ]
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "change"
+      ]
+    },
+    "Call": {
+      "type": "object",
+      "properties": {
+        "response": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "finish": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "usage"
       ]
     },
     "Turn": {
@@ -320,7 +466,50 @@
         "ended": {
           "type": "string",
           "format": "date-time"
-        }
+        },
+        "said": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Call"
+          }
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "finish": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "output": {}
       },
       "required": [
         "id",

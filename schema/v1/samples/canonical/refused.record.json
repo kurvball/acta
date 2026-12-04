@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "source": {
+    "kind": "hand",
+    "version": "c"
+  },
+  "title": "Run c",
+  "events": [
+    {
+      "type": "run.started",
+      "at": "2026-01-15T12:03:00.000Z",
+      "run": {
+        "id": "c-run",
+        "title": "Fix the basket total",
+        "cwd": "/tmp/work/shop",
+        "model": "claude-opus-5-5"
+      }
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:03:01.000Z",
+      "turn": {
+        "id": "c-ask",
+        "run": "c-run",
+        "speaker": {
+          "kind": "person",
+          "name": "Robin"
+        }
+      }
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:03:01.000Z",
+      "turn": "c-ask",
+      "text": "Why is the total wrong?",
+      "mode": "replace"
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:03:01.000Z",
+      "turn": "c-ask",
+      "state": "done"
+    },
+    {
+      "type": "turn.started",
+      "at": "2026-01-15T12:03:02.000Z",
+      "turn": {
+        "id": "c-agent",
+        "run": "c-run",
+        "speaker": {
+          "kind": "agent",
+          "name": "Claude"
+        }
+      }
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:03:04.000Z",
+      "turn": "c-agent",
+      "step": {
+        "id": "c-toolu-read",
+        "kind": "read",
+        "label": "Read apps/total.ts",
+        "tool": {
+          "name": "Read",
+          "call": "c-toolu-read",
+          "input": {
+            "file_path": "/tmp/work/shop/apps/total.ts"
+          }
+        },
+        "slot": {
+          "response": 1,
+          "call": 1
+        }
+      }
+    },
+    {
+      "type": "step.started",
+      "at": "2026-01-15T12:03:05.000Z",
+      "turn": "c-agent",
+      "step": {
+        "id": "c-toolu-test",
+        "kind": "command",
+        "label": "Ran npm test",
+        "tool": {
+          "name": "Bash",
+          "call": "c-toolu-test",
+          "input": {
+            "command": "cd /tmp/work/shop && npm test"
+          }
+        },
+        "slot": {
+          "response": 1,
+          "call": 2
+        }
+      }
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:03:05.000Z",
+      "turn": "c-agent",
+      "response": 1,
+      "id": "c-msg-1",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "tool_use",
+      "usage": {
+        "input": 103,
+        "output": 20
+      }
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:03:06.000Z",
+      "step": "c-toolu-read",
+      "state": "ok",
+      "detail": "export const total = 1;\n// /tmp/work/shop/apps/total.ts"
+    },
+    {
+      "type": "step.ended",
+      "at": "2026-01-15T12:03:07.000Z",
+      "step": "c-toolu-test",
+      "state": "failed",
+      "exit": 1,
+      "detail": "FAIL /tmp/work/shop/apps/total.test.ts"
+    },
+    {
+      "type": "turn.text",
+      "at": "2026-01-15T12:03:08.000Z",
+      "turn": "c-agent",
+      "text": "The coupon is applied twice.",
+      "mode": "append",
+      "response": 2
+    },
+    {
+      "type": "turn.usage",
+      "at": "2026-01-15T12:03:08.000Z",
+      "turn": "c-agent",
+      "response": 2,
+      "id": "c-msg-2",
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "refusal",
+      "usage": {
+        "input": 303,
+        "output": 40
+      }
+    },
+    {
+      "type": "turn.ended",
+      "at": "2026-01-15T12:03:09.000Z",
+      "turn": "c-agent",
+      "state": "failed",
+      "reason": "refusal"
+    },
+    {
+      "type": "run.state",
+      "at": "2026-01-15T12:03:09.000Z",
+      "run": "c-run",
+      "state": "done"
+    }
+  ]
+}
