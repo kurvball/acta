@@ -44,6 +44,13 @@ came from a tool call names the tool and where the call stood: the `slot` `{ res
 call of the turn's first response, which stays true whichever call finished first. A run keeps
 its working folder as `cwd`, scrubbed like every path.
 
+## The role a run was told
+
+A run an agent did in a role carries `told`: the role's `id`, `version` and `hash`, the `rendering` that reached the
+agent, and the `target` it was rendered for, as Cast's `toldLink` builds it. The `rendering` hash means the same thing
+only within one target: for the Messages API it hashes the exact request body, and for Claude Code and the Agent SDK
+the words and permissions, not the paths a launch used. To compare runs across targets, compare `role.hash`.
+
 ## Asks, todo lists and checkpoints
 
 An ask's `kind` says what the agent waits for: `permission` to run a tool, an answer to a `question` (several

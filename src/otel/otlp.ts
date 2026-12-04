@@ -72,10 +72,19 @@ export function read(list: KeyValue[] | undefined): Record<string, unknown> {
   return Object.fromEntries((list ?? []).map((each) => [each.key, plainOf(each.value)]));
 }
 
-export const nanos = (at: string): string => `${BigInt(Date.parse(at)) * 1_000_000n}`;
+export function nanos(at: string): string {
+  const ms = Date.parse(at);
+  return Number.isNaN(ms) ? '0' : `${BigInt(ms) * 1_000_000n}`;
+}
 
-export const timeOf = (nano: string | undefined): string =>
-  new Date(Number(BigInt(nano ?? '0') / 1_000_000n)).toISOString();
+export function timeOf(nano: string | undefined): string {
+  try {
+    const ms = Number(BigInt(nano ?? '0') / 1_000_000n);
+    return new Date(Number.isFinite(ms) && Math.abs(ms) < 8.64e15 ? ms : 0).toISOString();
+  } catch {
+    return new Date(0).toISOString();
+  }
+}
 
 function fnv(text: string, seed: bigint): bigint {
   let hash = 0xcbf29ce484222325n ^ seed;

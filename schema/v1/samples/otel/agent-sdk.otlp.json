@@ -26,7 +26,7 @@
             {
               "traceId": "08dc8307b57be76c08d21307b572d497",
               "spanId": "57538f75ce1c4758",
-              "name": "invoke_agent Agent SDK session",
+              "name": "invoke_agent",
               "kind": 1,
               "startTimeUnixNano": "1768478400000000000",
               "endTimeUnixNano": "1768478417000000000",
@@ -35,12 +35,6 @@
                   "key": "gen_ai.operation.name",
                   "value": {
                     "stringValue": "invoke_agent"
-                  }
-                },
-                {
-                  "key": "gen_ai.agent.name",
-                  "value": {
-                    "stringValue": "Agent SDK session"
                   }
                 },
                 {
@@ -62,12 +56,6 @@
                   }
                 },
                 {
-                  "key": "acta.run.title",
-                  "value": {
-                    "stringValue": "Agent SDK session"
-                  }
-                },
-                {
                   "key": "acta.run.cwd",
                   "value": {
                     "stringValue": "~/shop"
@@ -82,7 +70,7 @@
                 {
                   "key": "acta.run",
                   "value": {
-                    "stringValue": "{\"id\":\"s1\",\"title\":\"Agent SDK session\",\"model\":\"claude-opus-5-5\",\"cwd\":\"~/shop\"}"
+                    "stringValue": "{\"id\":\"s1\",\"title\":\"\",\"model\":\"claude-opus-5-5\",\"cwd\":\"~/shop\"}"
                   }
                 },
                 {
@@ -106,7 +94,7 @@
                     {
                       "key": "acta.event",
                       "value": {
-                        "stringValue": "{\"turn\":{\"id\":\"s1:1\",\"run\":\"s1\",\"speaker\":{\"kind\":\"person\",\"name\":\"You\"},\"attachments\":[]}}"
+                        "stringValue": "{\"turn\":{\"id\":\"s1:1\",\"run\":\"s1\",\"speaker\":{\"kind\":\"person\",\"name\":\"\"},\"attachments\":[]}}"
                       }
                     }
                   ]
@@ -178,7 +166,7 @@
                     {
                       "key": "acta.event",
                       "value": {
-                        "stringValue": "{\"ask\":{\"id\":\"req-1\",\"run\":\"s1\",\"step\":\"call-rm\",\"from\":\"Claude\",\"says\":\"\",\"choices\":[{\"id\":\"allow\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"always\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"deny\",\"label\":\"\",\"intent\":\"decline\"}],\"waiting\":\"blocked\",\"kind\":\"permission\",\"tool\":\"Bash\",\"suggestions\":[{\"type\":\"addRules\",\"rules\":[{\"toolName\":\"Bash\"}],\"behavior\":\"allow\",\"destination\":\"session\"}]}}"
+                        "stringValue": "{\"ask\":{\"id\":\"req-1\",\"run\":\"s1\",\"step\":\"call-rm\",\"from\":\"Claude\",\"says\":\"\",\"choices\":[{\"id\":\"allow\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"always\",\"label\":\"\",\"intent\":\"approve\"},{\"id\":\"deny\",\"label\":\"\",\"intent\":\"decline\"}],\"waiting\":\"blocked\",\"kind\":\"permission\",\"tool\":\"Bash\"}}"
                       }
                     }
                   ]
@@ -196,7 +184,7 @@
                     {
                       "key": "acta.event",
                       "value": {
-                        "stringValue": "{\"ask\":\"req-1\",\"state\":\"answered\",\"answer\":{\"choice\":\"deny\",\"by\":\"You\"}}"
+                        "stringValue": "{\"ask\":\"req-1\",\"state\":\"answered\",\"answer\":{\"choice\":\"deny\",\"by\":\"\"}}"
                       }
                     }
                   ]
@@ -232,7 +220,7 @@
                     {
                       "key": "acta.event",
                       "value": {
-                        "stringValue": "{\"ask\":\"call-ask:1\",\"state\":\"answered\",\"answer\":{\"choice\":\"1\",\"by\":\"You\"}}"
+                        "stringValue": "{\"ask\":\"call-ask:1\",\"state\":\"answered\",\"answer\":{\"choice\":\"1\",\"by\":\"\"}}"
                       }
                     }
                   ]
@@ -386,7 +374,10 @@
                     "stringValue": "{\"state\":\"ok\"}"
                   }
                 }
-              ]
+              ],
+              "status": {
+                "code": 0
+              }
             },
             {
               "traceId": "08dc8307b57be76c08d21307b572d497",
@@ -642,7 +633,10 @@
                     "stringValue": "{\"state\":\"ok\"}"
                   }
                 }
-              ]
+              ],
+              "status": {
+                "code": 0
+              }
             },
             {
               "traceId": "08dc8307b57be76c08d21307b572d497",
@@ -708,12 +702,6 @@
                   }
                 },
                 {
-                  "key": "gen_ai.transfer.target.name",
-                  "value": {
-                    "stringValue": "Check the notes"
-                  }
-                },
-                {
                   "key": "acta.step.state",
                   "value": {
                     "stringValue": "ok"
@@ -731,13 +719,16 @@
                     "stringValue": "{\"state\":\"ok\"}"
                   }
                 }
-              ]
+              ],
+              "status": {
+                "code": 0
+              }
             },
             {
               "traceId": "08dc8307b57be76c08d21307b572d497",
               "spanId": "fb916258940e0789",
               "parentSpanId": "f08bc5497242c00b",
-              "name": "invoke_agent Check the notes",
+              "name": "invoke_agent",
               "kind": 1,
               "startTimeUnixNano": "1768478412000000000",
               "endTimeUnixNano": "1768478414000000000",
@@ -746,12 +737,6 @@
                   "key": "gen_ai.operation.name",
                   "value": {
                     "stringValue": "invoke_agent"
-                  }
-                },
-                {
-                  "key": "gen_ai.agent.name",
-                  "value": {
-                    "stringValue": "Check the notes"
                   }
                 },
                 {
@@ -764,12 +749,6 @@
                   "key": "acta.run.id",
                   "value": {
                     "stringValue": "s1/call-task"
-                  }
-                },
-                {
-                  "key": "acta.run.title",
-                  "value": {
-                    "stringValue": "Check the notes"
                   }
                 },
                 {
@@ -793,7 +772,7 @@
                 {
                   "key": "acta.run",
                   "value": {
-                    "stringValue": "{\"id\":\"s1/call-task\",\"title\":\"Check the notes\",\"parent\":\"s1\",\"fork\":{\"reason\":\"Check the notes\",\"step\":\"call-task\",\"group\":\"s1:m5\"},\"join\":{\"into\":\"s1\",\"quorum\":\"all\"},\"cwd\":\"~/shop\"}"
+                    "stringValue": "{\"id\":\"s1/call-task\",\"title\":\"\",\"parent\":\"s1\",\"fork\":{\"reason\":\"\",\"step\":\"call-task\",\"group\":\"s1:m5\"},\"join\":{\"into\":\"s1\",\"quorum\":\"all\"},\"cwd\":\"~/shop\"}"
                   }
                 },
                 {
@@ -991,7 +970,7 @@
               "parentSpanId": "57538f75ce1c4758",
               "name": "chat claude-opus-5-5",
               "kind": 3,
-              "startTimeUnixNano": "1768478415000000000",
+              "startTimeUnixNano": "1768478414000000000",
               "endTimeUnixNano": "1768478415000000000",
               "attributes": [
                 {

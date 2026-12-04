@@ -6,7 +6,7 @@ import { twin } from '../../test/records/twins.ts';
 import { errorsOf, validRecord } from '../../test/schema.ts';
 import { canonical, canonicalText } from '../canonical/canonical.ts';
 import { fromMessages } from '../messages/messages.ts';
-import type { RunRecord } from '../record/events.ts';
+import type { RunEvent, RunRecord } from '../record/events.ts';
 import { replay } from '../record/reduce.ts';
 import { fromOtlp } from './import.ts';
 import { toOtlp } from './export.ts';
@@ -195,5 +195,193 @@ describe('the OpenTelemetry mapping', () => {
       state: 'ok',
     });
     expect(model.turns[1]).toMatchObject({ usage: { input: 60, output: 10 }, finish: 'stop' });
+  });
+
+  it('keeps what happens before its run starts, and a record with no runs', () => {
+    const at = '2026-01-15T12:00:00Z';
+    const record: RunRecord = {
+      version: 1,
+      source: { kind: 'hand' },
+      events: [
+        { type: 'doc.set', at, doc: { id: 'plan', title: 'Plan', sections: [] } },
+        { type: 'turn.started', at, turn: { id: 't', run: 'r', speaker: { kind: 'agent', name: 'Claude' } } },
+        { type: 'step.started', at, turn: 't', step: { id: 's', kind: 'command', label: 'Ran' } },
+        { type: 'run.started', at, run: { id: 'r', title: 'Late' } },
+        { type: 'step.ended', at, step: 's', state: 'ok' },
+      ],
+    };
+    expect(canonicalText(canonical(fromOtlp(toOtlp(record, { content: true }))))).toBe(
+      canonicalText(canonical(record)),
+    );
+    const docs: RunRecord = { version: 1, source: { kind: 'hand' }, events: [record.events[0]!] };
+    expect(canonicalText(canonical(fromOtlp(toOtlp(docs, { content: true }))))).toBe(
+      canonicalText(canonical(docs)),
+    );
+  });
+
+  it('lets no free text out without content: titles, risks, suggestions, activity, names or unknown events', () => {
+    const at = '2026-01-15T12:00:00Z';
+    const record: RunRecord = {
+      version: 1,
+      source: { kind: 'hand' },
+      title: 'Secret project',
+      events: [
+        { type: 'run.started', at, run: { id: 'r', title: 'Fix the vault', activity: 'Opening the vault' } },
+        {
+          type: 'run.started',
+          at,
+          run: {
+            id: 'c',
+            title: 'Read the vault notes',
+            parent: 'r',
+            fork: { reason: 'Read the vault notes' },
+          },
+        },
+        { type: 'run.activity', at, run: 'r', activity: 'Reading vault.md' },
+        { type: 'turn.started', at, turn: { id: 't', run: 'r', speaker: { kind: 'person', name: 'Robin' } } },
+        {
+          type: 'ask.opened',
+          at,
+          ask: {
+            id: 'a',
+            run: 'r',
+            from: 'Claude',
+            says: 'May I?',
+            choices: [],
+            waiting: 'blocked',
+            risk: 'Deletes the vault',
+            suggestions: [{ rule: 'Bash(rm vault)' }],
+          },
+        },
+        { type: 'ask.closed', at, ask: 'a', state: 'answered', answer: { text: 'Fine', by: 'Robin' } },
+        { type: 'doc.set', at, doc: { id: 'v', run: 'r', title: 'Vault plan', sections: [] } },
+        { type: 'future.thing', at, secret: 'the vault code' } as unknown as RunEvent,
+      ],
+    };
+    const text = JSON.stringify(toOtlp(record));
+    for (const said of [
+      'Secret project',
+      'Fix the vault',
+      'Opening the vault',
+      'Read the vault notes',
+      'Reading vault.md',
+      'Robin',
+      'Deletes the vault',
+      'rm vault',
+      'Fine',
+      'Vault plan',
+      'the vault code',
+    ])
+      expect(text, said).not.toContain(said);
+  });
+
+  it('writes each call’s span from when the agent got back to it, with its tool calls, and a step’s end once', () => {
+    const spans = spansOf(toOtlp(records.twin!, { content: true }));
+    const chats = spans.filter((span) => span.name.startsWith('chat'));
+    const tools = spans.filter((span) => span.name.startsWith('execute_tool'));
+    const lastTool = tools.map((span) => BigInt(span.endTimeUnixNano)).reduce((a, b) => (b > a ? b : a));
+    expect(BigInt(chats[1]!.startTimeUnixNano)).toBe(lastTool);
+    const output = JSON.parse(String(read(chats[0]!.attributes)['gen_ai.output.messages'])) as {
+      parts: { type: string; name?: string }[];
+    }[];
+    expect(output[0]!.parts.filter((part) => part.type === 'tool_call').map((part) => part.name)).toEqual([
+      'Read',
+      'Bash',
+    ]);
+    expect(read(chats[1]!.attributes)['gen_ai.input.messages']).toBeUndefined();
+    const twice: RunRecord = {
+      ...records.twin!,
+      events: [
+        ...records.twin!.events,
+        { type: 'step.ended', at: '2026-01-15T12:01:10Z', step: 'a-toolu-read', state: 'failed' },
+      ],
+    };
+    const read2 = spansOf(toOtlp(twice)).find(
+      (span) => read(span.attributes)['acta.step.id'] === 'a-toolu-read',
+    )!;
+    expect(read2.attributes.filter((each) => each.key === 'acta.step.end')).toHaveLength(1);
+  });
+
+  it('gives records with no session their own traces', () => {
+    const one = toOtlp(records.twin!).resourceSpans[0]!.scopeSpans[0]!.spans[0]!.traceId;
+    const other = toOtlp(records.messages!).resourceSpans[0]!.scopeSpans[0]!.spans[0]!.traceId;
+    expect(one).not.toBe(other);
+  });
+
+  it('reads a foreign trace safely: a parent cycle, spans outside any agent, several questions, and bad times', () => {
+    const value = (v: string | number) =>
+      typeof v === 'number' ? { intValue: String(v) } : { stringValue: v };
+    const span = (
+      id: string,
+      parent: string | undefined,
+      name: string,
+      from: string,
+      to: string,
+      attrs: Record<string, string | number>,
+      status?: { code: number },
+    ) => ({
+      traceId: 'e'.repeat(32),
+      spanId: id,
+      ...(parent && { parentSpanId: parent }),
+      name,
+      kind: 1,
+      startTimeUnixNano: from,
+      endTimeUnixNano: to,
+      attributes: Object.entries(attrs).map(([key, v]) => ({ key, value: value(v) })),
+      ...(status && { status }),
+    });
+    const s = (second: number) => `${BigInt(Date.parse(`2026-01-15T12:00:0${second}Z`)) * 1_000_000n}`;
+    const user = (text: string) =>
+      JSON.stringify([{ role: 'user', parts: [{ type: 'text', content: text }] }]);
+    const otlp: Otlp = {
+      resourceSpans: [
+        {
+          scopeSpans: [
+            {
+              spans: [
+                span(
+                  'a1',
+                  undefined,
+                  'invoke_agent Helper',
+                  s(0),
+                  s(8),
+                  { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': 'Helper' },
+                  { code: 2 },
+                ),
+                span('c1', 'a1', 'chat', s(1), s(2), {
+                  'gen_ai.operation.name': 'chat',
+                  'gen_ai.input.messages': user('First?'),
+                }),
+                span('c2', 'a1', 'chat', s(3), s(4), {
+                  'gen_ai.operation.name': 'chat',
+                  'gen_ai.input.messages': user('Second?'),
+                }),
+                span('x1', 'x2', 'execute_tool loop', s(5), s(6), {
+                  'gen_ai.operation.name': 'execute_tool',
+                }),
+                span('x2', 'x1', 'execute_tool loop', s(5), s(6), {
+                  'gen_ai.operation.name': 'execute_tool',
+                }),
+                span('b1', undefined, 'chat', 'not a time', s(7), { 'gen_ai.operation.name': 'chat' }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const record = fromOtlp(otlp);
+    expect(validRecord(record), errorsOf(validRecord)).toBe(true);
+    const model = replay(record);
+    expect(model.runs.map((run) => [run.id, run.state])).toEqual([
+      ['trace', 'done'],
+      ['a1', 'failed'],
+    ]);
+    const helper = model.turns.filter((turn) => turn.run === 'a1');
+    expect(helper.map((turn) => [turn.speaker.kind, turn.speaker.name, turn.text])).toEqual([
+      ['person', 'You', 'First?'],
+      ['agent', 'Helper', ''],
+      ['person', 'You', 'Second?'],
+      ['agent', 'Helper', ''],
+    ]);
   });
 });
