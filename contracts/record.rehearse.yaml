@@ -8,6 +8,7 @@ covers:
     'src/claude-code/system.ts',
     'src/claude-code/tools.ts',
     'src/cli/record.ts',
+    'src/cli/acta.ts',
   ]
 run: node src/cli/acta.ts record test/fixtures/transcripts/forked/session.jsonl --compact > "{{output}}/record.json"
 output:

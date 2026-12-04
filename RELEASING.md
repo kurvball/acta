@@ -94,6 +94,9 @@ optional field is the only edit a v1 schema takes.
    drops the block from the changelog. The same comparison runs locally:
    `pnpm exec rehearse compare --base origin/main --announce-from changesets 'contracts/**'`.
 
+   The "Private names" workflow checks the tracked files, the pull request's title, body and branch, and every commit
+   message, again on every edit (`scripts/private-names.ts`; AGENTS.md says why).
+
 A changeset written by hand quotes the scoped name:
 
 ```markdown

@@ -38,7 +38,7 @@ function cleaned(lines: string[]): string[] {
   });
 }
 
-const ANNOUNCE = /\n\n[ \t]*```announce\n[\s\S]*?\n[ \t]*```(?=\n|$)/g;
+const ANNOUNCE = /\n[ \t]*\n[ \t]*```announce\n[\s\S]*?\n[ \t]*```(?=\n|$)/g;
 
 export function tidyChangelog(text: string, today: string): Tidied {
   const lines = cleaned(placed(text.replace(ANNOUNCE, '').replace(/\n+$/, '').split('\n')));

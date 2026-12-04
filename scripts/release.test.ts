@@ -78,11 +78,13 @@ describe('the changelog after changeset version', () => {
   it('drops the block that announces a contract change to Rehearse', () => {
     const announced = KEPT.replace(
       '# Changelog\n',
-      '# Changelog\n\n## 1.0.2\n\n### Patch Changes\n\n- abc1234: A fix.\n\n  ```announce\n  rehearse: contracts/check.rehearse.yaml\n  ```\n',
+      '# Changelog\n\n## 1.0.2\n\n### Patch Changes\n\n- abc1234: A fix.\n  \n  ```announce\n  rehearse: contracts/check.rehearse.yaml\n  ```\n',
     );
-    expect(changelogSection(tidyChangelog(announced, '2026-12-04').text, '1.0.2')).toBe(
-      '### Patch Changes\n\n- A fix.',
-    );
+    const plain = announced.replace('A fix.\n  \n', 'A fix.\n\n');
+    for (const text of [announced, plain])
+      expect(changelogSection(tidyChangelog(text, '2026-12-04').text, '1.0.2')).toBe(
+        '### Patch Changes\n\n- A fix.',
+      );
   });
 
   it('dates a version once, however often it runs', () => {
