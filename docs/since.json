@@ -150,8 +150,8 @@
     "field canonical.Ask.for": "1.2.0",
     "field canonical.Ask.consequence": "1.2.0",
     "field canonical.Ask.reason": "1.2.0",
-    "field run.started.run.told.turn": "unreleased",
-    "field run-model.Run.told.turn": "unreleased",
-    "field canonical.Told.turn": "unreleased"
+    "field run.started.run.told.turn": "1.3.0",
+    "field run-model.Run.told.turn": "1.3.0",
+    "field canonical.Told.turn": "1.3.0"
   }
 }
