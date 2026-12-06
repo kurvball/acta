@@ -19,8 +19,8 @@ rewinds, interrupts, and a fresh start.
 <Steps>
 
 1. **Make a reader for the run.** It scrubs every event it returns, unless `scrub: false`. `told` writes the role the
-   agent was given, as Cast's `toldLink` builds it. `name`, `kind`, `project` and `origin` say what the session is,
-   where its usage counts, and the record it was started from:
+   agent was given, as Cast's `toldLink` builds it, with the `turn` a later turn's rendering names. `name`, `kind`,
+   `project` and `origin` say what the session is, where its usage counts, and the record it was started from:
 
    ```ts title="host.ts"
    import { agentSdkReader } from '@kurvball/acta/agent-sdk';

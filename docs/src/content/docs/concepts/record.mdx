@@ -5,6 +5,7 @@ type: concepts
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import Since from '../../../components/Since.astro';
 import replaySample from '../../../../samples/concepts/replay.ts?raw';
 
 A record is what an agent did, as events in time order: `{ version: 1, source, title?, events }`. Folding the events
@@ -50,6 +51,9 @@ A run an agent did in a role carries `told`: the role's `id`, `version` and `has
 agent, and the `target` it was rendered for, as Cast's `toldLink` builds it. The `rendering` hash means the same thing
 only within one target: for the Messages API it hashes the exact request body, and for Claude Code and the Agent SDK
 the words and permissions, not the paths a launch used. To compare runs across targets, compare `role.hash`.
+
+A run told one of a role's later turns, such as a person's correction or a fresh start from notes, carries that turn's
+name in `turn` <Since v="unreleased" />, as `toldLink` records it from Cast 1.8.0 on.
 
 ## Asks, todo lists and checkpoints
 

@@ -21,7 +21,17 @@
           "turn": "p1:4"
         },
         "model": "claude-opus-5-5",
-        "cwd": "~/shop"
+        "cwd": "~/shop",
+        "told": {
+          "role": {
+            "id": "fixer",
+            "version": 3,
+            "hash": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1"
+          },
+          "rendering": "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+          "target": "agent-sdk",
+          "turn": "from-notes"
+        }
       }
     },
     {

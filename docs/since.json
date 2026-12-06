@@ -149,6 +149,9 @@
     "field canonical.Ask.answer.speaker": "1.2.0",
     "field canonical.Ask.for": "1.2.0",
     "field canonical.Ask.consequence": "1.2.0",
-    "field canonical.Ask.reason": "1.2.0"
+    "field canonical.Ask.reason": "1.2.0",
+    "field run.started.run.told.turn": "unreleased",
+    "field run-model.Run.told.turn": "unreleased",
+    "field canonical.Told.turn": "unreleased"
   }
 }

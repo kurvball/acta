@@ -99,6 +99,19 @@ describe('the OpenTelemetry mapping', () => {
     const chat = read(spansOf(otlp).find((span) => span.name.startsWith('chat'))!.attributes);
     expect(chat).toMatchObject({ 'gen_ai.prompt.name': 'reviewer', 'gen_ai.prompt.version': '3' });
     expect(replay(fromOtlp(otlp)).runs[0]?.told).toEqual(told);
+    const later = { ...told, turn: 'corrected' };
+    const turned = toOtlp({
+      ...record,
+      events: record.events.map((event) =>
+        event.type === 'run.started' ? { ...event, run: { ...event.run, told: later } } : event,
+      ),
+    });
+    const span = spansOf(turned).find((each) => read(each.attributes)['acta.told.turn'] !== undefined);
+    expect(read(span!.attributes)).toMatchObject({
+      'acta.told.role.id': 'reviewer',
+      'acta.told.turn': 'corrected',
+    });
+    expect(replay(fromOtlp(turned)).runs[0]?.told).toEqual(later);
   });
 
   it('publishes the synthetic Agent SDK run as spans, without content', () => {

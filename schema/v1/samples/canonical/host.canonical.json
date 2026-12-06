@@ -94,6 +94,16 @@
       "id": "r1",
       "model": "claude-opus-5-5",
       "state": "done",
+      "told": {
+        "rendering": "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+        "role": {
+          "hash": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+          "id": "fixer",
+          "version": 3
+        },
+        "target": "agent-sdk",
+        "turn": "from-notes"
+      },
       "turns": [
         {
           "id": "r1/t1",
