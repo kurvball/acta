@@ -35,7 +35,9 @@ export const blocks = (content: unknown): Json[] =>
   Array.isArray(content) ? content.map(record).filter((block): block is Json => block !== null) : [];
 
 export function shortPath(path: string, cwd: string): string {
-  if (cwd && path.startsWith(`${cwd}/`)) return path.slice(cwd.length + 1);
+  const folder = cwd.replace(/[\\/]+$/, '');
+  if (folder && (path.startsWith(`${folder}/`) || path.startsWith(`${folder}\\`)))
+    return path.slice(folder.length + 1);
   return path;
 }
 

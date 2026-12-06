@@ -17,8 +17,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const KEEP = process.argv.includes('--keep');
 
-function run(command: string, args: string[], cwd: string): SpawnSyncReturns<string> {
-  return spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const WINDOWS = process.platform === 'win32';
+
+function run(command: string, args: string[], cwd: string, input?: string): SpawnSyncReturns<string> {
+  return spawnSync(command, args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    shell: WINDOWS && command !== process.execPath,
+    ...(input !== undefined && { input }),
+  });
 }
 
 function must(command: string, args: string[], cwd: string): string {
@@ -91,7 +99,7 @@ function smoke(): void {
     assert.deepEqual(leaked, [], 'tests stay out of the package');
     must(process.execPath, ['--input-type=module', '-e', IMPORTS], project);
     const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string };
-    const bin = join(project, 'node_modules', '.bin', 'acta');
+    const bin = join(project, 'node_modules', '.bin', WINDOWS ? 'acta.cmd' : 'acta');
     assert.equal(must(bin, ['--version'], project).trim(), manifest.version);
     assert.match(must(bin, ['help'], project), /^Usage: acta <command>/);
     assert.equal(run(bin, ['nope'], project).status, 2, 'an unknown command exits with 2');
@@ -124,11 +132,12 @@ function smoke(): void {
       names.some((name) => name.startsWith('invoke_agent')),
       'the export has an invoke_agent span',
     );
-    const served = spawnSync(bin, ['mcp'], {
-      cwd: project,
-      encoding: 'utf8',
-      input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`,
-    });
+    const served = run(
+      bin,
+      ['mcp'],
+      project,
+      `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`,
+    );
     const tools = (JSON.parse(served.stdout.trim()) as { result: { tools: { name: string }[] } }).result
       .tools;
     assert.deepEqual(

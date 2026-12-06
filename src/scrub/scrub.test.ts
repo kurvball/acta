@@ -70,7 +70,10 @@ describe('scrubText', () => {
     expect(scrubText('~/.claude/projects/-home-jdoe-Documents-app/x.jsonl', counts)).toBe(
       '~/.claude/projects/-~-Documents-app/x.jsonl',
     );
-    expect(counts.paths).toBe(1);
+    expect(scrubText('~\\.claude\\projects\\C--Users-jdoe-app\\x.jsonl', counts)).toBe(
+      '~\\.claude\\projects\\C--~-app\\x.jsonl',
+    );
+    expect(counts.paths).toBe(2);
   });
 
   it('scrubs a home folder however it is written, but not the path of a web address', () => {

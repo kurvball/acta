@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { guard, hashOf, piecesOf, placesIn } from './private-names.ts';
 
@@ -36,7 +36,7 @@ function repository(): Repository {
 }
 
 function event(root: string, value: unknown): string {
-  const path = join(root, '..', `${root.split('/').at(-1)}-event.json`);
+  const path = join(root, '..', `${basename(root)}-event.json`);
   writeFileSync(path, JSON.stringify(value));
   folders.push(path);
   return path;
@@ -182,9 +182,9 @@ describe('the private-names guard', () => {
     const { root } = repository();
     const message = join(root, 'MESSAGE');
     writeFileSync(message, 'A quokka commit\n');
-    const hook = join(import.meta.dirname, 'hooks', 'commit-msg');
+    const hooks = join(import.meta.dirname, 'hooks');
     const run = () =>
-      execFileSync(hook, [message], {
+      execFileSync('git', ['-c', `core.hooksPath=${hooks}`, 'hook', 'run', 'commit-msg', '--', message], {
         cwd: import.meta.dirname,
         env: { ...process.env, PRIVATE_NAMES_EXTRA_HASHES: hashOf('quokka') },
         stdio: 'pipe',

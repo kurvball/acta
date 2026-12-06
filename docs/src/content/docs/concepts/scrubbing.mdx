@@ -9,16 +9,16 @@ terminal. So every Acta reader scrubs what it returns, and `acta record` always 
 
 ## What is removed
 
-| Found                                                             | Becomes                          |
-| ----------------------------------------------------------------- | -------------------------------- |
-| A home folder: `/home/<name>`, `/Users/<name>`, `C:\Users\<name>` | `~`                              |
-| Claude Code's project folder, `-home-<name>-…`                    | the same folder without the name |
-| An email address                                                  | `[email]`                        |
-| A token of a known shape: provider keys, JSON Web Tokens          | `[secret]`                       |
-| A key or password assigned in quotes                              | `[secret]`                       |
-| A PEM block, to its end                                           | `[secret]`                       |
-| Credentials in a URL                                              | `[secret]`                       |
-| The value after `Bearer` or `Basic`                               | `[secret]`                       |
+| Found                                                                 | Becomes                          |
+| --------------------------------------------------------------------- | -------------------------------- |
+| A home folder: `/home/<name>`, `/Users/<name>`, `C:\Users\<name>`     | `~`                              |
+| Claude Code's project folder, `-home-<name>-…` or `C--Users-<name>-…` | the same folder without the name |
+| An email address                                                      | `[email]`                        |
+| A token of a known shape: provider keys, JSON Web Tokens              | `[secret]`                       |
+| A key or password assigned in quotes                                  | `[secret]`                       |
+| A PEM block, to its end                                               | `[secret]`                       |
+| Credentials in a URL                                                  | `[secret]`                       |
+| The value after `Bearer` or `Basic`                                   | `[secret]`                       |
 
 Paths inside web addresses are left alone.
 

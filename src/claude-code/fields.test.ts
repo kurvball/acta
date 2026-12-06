@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '../record/events.ts';
 import { replay } from '../record/reduce.ts';
+import { stepLabelOf } from './tools.ts';
 import { fromClaudeCode } from './transcript.ts';
 
 const at = (second: number) => `2026-01-15T12:00:${String(second).padStart(2, '0')}.000Z`;
@@ -214,5 +215,14 @@ describe('what the transcript reader records of each call', () => {
       answer: { choices: ['1', '2'] },
     });
     expect(model.runs[0]?.compactions).toEqual([{ trigger: 'manual', before: 900, at: at(6) }]);
+  });
+
+  it('labels a step by its path inside the run’s folder, a Windows folder included', () => {
+    const windows = 'C:\\Users\\ada\\shop';
+    expect(stepLabelOf('Read', { file_path: `${windows}\\src\\a.ts` }, windows)).toBe('Read src\\a.ts');
+    expect(stepLabelOf('Read', { file_path: 'C:/Users/ada/shop/src/a.ts' }, 'C:/Users/ada/shop/')).toBe(
+      'Read src/a.ts',
+    );
+    expect(stepLabelOf('Read', { file_path: '/srv/shop2/a.ts' }, '/srv/shop')).toBe('Read /srv/shop2/a.ts');
   });
 });

@@ -52,7 +52,7 @@ const HOMES: RegExp[] = [
   /\b[A-Za-z]:[\\/]Users[\\/][^/\\\s"'`]{1,64}/g,
 ];
 const WEB_ADDRESS = /(https?:\/\/[^\s"'`<>]+)/;
-const PROJECT_FOLDER = /(?<=[/\\])-(?:home|Users)-[A-Za-z0-9._]{1,64}(?=[-/\\]|$)/g;
+const PROJECT_FOLDER = /(?<=[/\\])([A-Za-z]-)?-(?:home|Users)-[A-Za-z0-9._]{1,64}(?=[-/\\]|$)/g;
 
 const looksSecret = (value: string): boolean => /\d/.test(value) || value.length >= 20;
 
@@ -93,9 +93,9 @@ export function scrubText(text: string, counts: Scrubbed = noneScrubbed()): stri
       return local;
     })
     .join('');
-  out = out.replace(PROJECT_FOLDER, () => {
+  out = out.replace(PROJECT_FOLDER, (_whole, drive: string | undefined) => {
     counts.paths += 1;
-    return '-~';
+    return `${drive ?? ''}-~`;
   });
   return out;
 }
