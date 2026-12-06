@@ -53,7 +53,7 @@ the record wrote as the step's `ownKind`.
 
 Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`,
 and `told`, the role the run's agent was given (Cast's `toldLink`). `name`, `kind`, `project` and `origin` write the
-session's short name, kind, project and the record it was started from on the run's start <Since v="unreleased" />.
+session's short name, kind, project and the record it was started from on the run's start <Since v="1.2.0" />.
 `fromClaudeCode` takes a sub-agent's folder from its own lines; `claudeCodeReader`, reading line by line, gives it the
 folder its parent had when it started it.
 
@@ -80,7 +80,7 @@ Each method returns the events it adds, scrubbed unless `scrub: false`.
 
 The options of `asked` and `answered`, and `withdrawn`, `deferred`, `resumed`, `relayed`, `reminded` and `fresh`:
 
-<Since v="unreleased" />
+<Since v="1.2.0" />
 
 Options: those of `claudeCodeReader` but `subagents`, and `partial`, and `resume`: the record so far, after a host
 restart. The [guide](/guides/record-an-agent-sdk-run/) shows a host using it.
@@ -125,7 +125,7 @@ written until a later frame finishes it, so no piece of a secret reaches the eve
 
 `docFromMarkdown(id, markdown, fallbackTitle, previous?, by?)` reads a Markdown file as a document, with each section
 that changed against `previous` kept with its text before, and with `by`, the speaker who changed it, as its
-`changedBy` <Since v="unreleased" />. `markdownFromDoc(doc)` writes a document back as Markdown, every
+`changedBy` <Since v="1.2.0" />. `markdownFromDoc(doc)` writes a document back as Markdown, every
 block included.
 
 ## `@kurvball/acta/schema/v1/*`
