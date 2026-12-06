@@ -100,7 +100,9 @@ rewinds, interrupts, and a fresh start.
 
 6. **Mark a fresh start.** When the agent begins a new conversation for the same work, tell the reader the notes it
    begins from before the new stream starts. The reader writes `session.started` with the new session id when the
-   stream's first message names it:
+   stream's first message names one it hasn't seen, and only after `fresh()`: a session the SDK starts on its own is
+   not a fresh start. A host that knows the session id already passes it as `session`, and the reader writes it at
+   once:
 
    ```ts title="host.ts"
    events.push(...reader.fresh({ notes: handOver }));

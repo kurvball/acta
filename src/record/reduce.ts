@@ -31,14 +31,17 @@ const withOpenAsk = (model: RunModel, id: string, change: (ask: Ask) => Ask): Ru
   return asks === model.asks ? model : { ...model, asks };
 };
 
+const listed = <T>(items: T[] | undefined): T[] => (Array.isArray(items) ? items : []);
+
 function closeAsk(ask: Ask, event: Extract<RunEvent, { type: 'ask.closed' }>): Ask {
   const next: Ask = {
     ...ask,
     state: event.state,
     ...(event.answer && { answer: { ...event.answer, at: event.at } }),
-    ...(event.reason !== undefined && { reason: event.reason }),
   };
   delete next.deferred;
+  if (event.reason === undefined) delete next.reason;
+  else next.reason = event.reason;
   return next;
 }
 
@@ -51,7 +54,7 @@ function withLimit(run: Run, event: Extract<RunEvent, { type: 'limit.reported' }
     ...(event.status !== undefined && { status: event.status }),
     ...(event.threshold !== undefined && { threshold: event.threshold }),
   };
-  const before = run.limits ?? [];
+  const before = listed(run.limits);
   const at = before.findIndex((each) => each.window === limit.window);
   return {
     ...run,
@@ -284,7 +287,7 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       return withOpenAsk(model, event.ask, (ask) => ({
         ...ask,
         reminders: [
-          ...(ask.reminders ?? []),
+          ...listed(ask.reminders),
           {
             at: event.at,
             ...(event.to !== undefined && { to: event.to }),
@@ -297,7 +300,7 @@ function apply(model: RunModel, event: RunEvent): RunModel {
         ...ask,
         for: event.to,
         relays: [
-          ...(ask.relays ?? []),
+          ...listed(ask.relays),
           { at: event.at, to: event.to, ...(event.by !== undefined && { by: event.by }) },
         ],
       }));
@@ -353,12 +356,12 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       return withRun(model, event.run, (run) => withLimit(run, event));
     case 'session.started':
       return withRun(model, event.run, (run) =>
-        (run.sessions ?? []).some((each) => each.session === event.session)
+        listed(run.sessions).some((each) => each.session === event.session)
           ? run
           : {
               ...run,
               sessions: [
-                ...(run.sessions ?? []),
+                ...listed(run.sessions),
                 {
                   session: event.session,
                   at: event.at,

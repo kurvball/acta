@@ -3,6 +3,7 @@ import { wordOf } from '../claude-code/system.ts';
 import { record, stepLabelOf, text, type Json } from '../claude-code/tools.ts';
 import type { RunEvent, Source } from '../record/events.ts';
 import { replay } from '../record/reduce.ts';
+import { isTime } from '../record/time.ts';
 import type { AttachmentKind, Speaker } from '../record/model.ts';
 
 export type AgentSdkOptions = Omit<Resumable, 'subagents'>;
@@ -98,11 +99,11 @@ export interface AgentSdkReader {
   readonly source: Source;
 }
 
-const LIMIT_STATUS: Record<string, string> = {
-  allowed: 'allowed',
-  allowed_warning: 'warning',
-  rejected: 'rejected',
-};
+const LIMIT_STATUS = new Map([
+  ['allowed', 'allowed'],
+  ['allowed_warning', 'warning'],
+  ['rejected', 'rejected'],
+]);
 const SPELLED = /^[a-z][a-z0-9_.-]*$/;
 const spelled = (value: unknown): string | undefined =>
   typeof value === 'string' && SPELLED.test(value) ? value : undefined;
@@ -121,7 +122,7 @@ function limitOf(info: Json) {
   const utilization = amount(info.utilization);
   const resets = resetsOf(info.resetsAt);
   const threshold = amount(info.surpassedThreshold);
-  const word = LIMIT_STATUS[status] ?? spelled(status);
+  const word = LIMIT_STATUS.get(status) ?? spelled(status);
   return {
     window: spelled(info.rateLimitType) ?? 'unknown',
     ...(utilization !== undefined && { utilization }),
@@ -152,7 +153,7 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
   const needOf = (given: AskedOptions) => ({
     ...(given.for && { for: given.for }),
     ...(given.consequence && { consequence: given.consequence }),
-    ...(given.goesAhead && { goesAhead: given.goesAhead }),
+    ...(isTime(given.goesAhead) && { goesAhead: given.goesAhead }),
   });
 
   const askFor = (request: PermissionRequest | InputRequest, need: AskedOptions) => {
@@ -214,6 +215,12 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     });
   };
 
+  const handle = (id: string, act: () => void) => {
+    const step = steps.get(id);
+    if (step) inside.flush(step);
+    act();
+  };
+
   const withdraw = (id: string, reason?: string) => {
     const why = wordOf(reason);
     inside.emit({
@@ -271,14 +278,14 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
   const sessions = new Set<string>(
     options.resume
       ? replay(options.resume)
-          .runs.flatMap((run) => run.sessions ?? [])
+          .runs.flatMap((run) => (Array.isArray(run.sessions) ? run.sessions : []))
           .map((each) => each.session)
       : [],
   );
-  let notes: string | undefined;
-  const fresh = (session: string) => {
-    if (sessions.has(session)) return;
+  let armed: { notes?: string } | null = null;
+  const fresh = (session: string, notes?: string) => {
     sessions.add(session);
+    armed = null;
     inside.emit({
       type: 'session.started',
       at: inside.at(),
@@ -286,7 +293,6 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
       session,
       ...(notes && { notes }),
     });
-    notes = undefined;
   };
 
   const read = (message: unknown, at?: string): RunEvent[] => {
@@ -300,13 +306,17 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
         ),
       );
     }
-    const first = reader.source.session;
+    const before = reader.source.session;
     const events = reader.read(message, at);
     const session = text(line?.session_id);
-    if (first) sessions.add(first);
     const begins = line?.type === 'system' && line.subtype === 'init';
-    if (!begins || !first || !session || sessions.has(session)) return events;
-    return [...events, ...inside.collect(undefined, () => fresh(session))];
+    if (!armed || !begins || !session || session === before || sessions.has(session)) return events;
+    const notes = armed.notes;
+    if (!before) {
+      armed = null;
+      return events;
+    }
+    return [...events, ...inside.collect(undefined, () => fresh(session, notes))];
   };
 
   return {
@@ -330,38 +340,49 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
       const how = optionsOf<AnsweredOptions>(more);
       return inside.collect(how.at, () => answer(id, given, how));
     },
-    withdrawn: (id, reason, at) => inside.collect(at, () => withdraw(id, reason)),
+    withdrawn: (id, reason, at) => inside.collect(at, () => handle(id, () => withdraw(id, reason))),
     deferred: (id, until, at) =>
       inside.collect(at, () =>
-        inside.emit({ type: 'ask.deferred', at: inside.at(), ask: id, ...(until && { until }) }),
+        handle(id, () =>
+          inside.emit({ type: 'ask.deferred', at: inside.at(), ask: id, ...(isTime(until) && { until }) }),
+        ),
       ),
     resumed: (id, at) =>
-      inside.collect(at, () => inside.emit({ type: 'ask.resumed', at: inside.at(), ask: id })),
+      inside.collect(at, () =>
+        handle(id, () => inside.emit({ type: 'ask.resumed', at: inside.at(), ask: id })),
+      ),
     reminded: (id, handled = {}) =>
       inside.collect(handled.at, () =>
-        inside.emit({
-          type: 'ask.reminded',
-          at: inside.at(),
-          ask: id,
-          ...(handled.to && { to: handled.to }),
-          ...(handled.by && { by: handled.by }),
-        }),
+        handle(id, () =>
+          inside.emit({
+            type: 'ask.reminded',
+            at: inside.at(),
+            ask: id,
+            ...(handled.to && { to: handled.to }),
+            ...(handled.by && { by: handled.by }),
+          }),
+        ),
       ),
     relayed: (id, to, handled = {}) =>
       inside.collect(handled.at, () =>
-        inside.emit({
-          type: 'ask.relayed',
-          at: inside.at(),
-          ask: id,
-          to,
-          ...(handled.by && { by: handled.by }),
-        }),
+        handle(id, () =>
+          inside.emit({
+            type: 'ask.relayed',
+            at: inside.at(),
+            ask: id,
+            to,
+            ...(handled.by && { by: handled.by }),
+          }),
+        ),
       ),
     fresh: (start = {}) =>
       inside.collect(start.at, () => {
-        notes = start.notes ?? notes;
+        const notes = start.notes ?? armed?.notes;
         const session = start.session;
-        if (session) inside.onStart(() => fresh(session));
+        if (!session) return void (armed = { ...(notes && { notes }) });
+        inside.onStart(() => {
+          if (session !== reader.source.session && !sessions.has(session)) fresh(session, notes);
+        });
       }),
     checkpoint: (id, files, at) =>
       inside.collect(at, () =>

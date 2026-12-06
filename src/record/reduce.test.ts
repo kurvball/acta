@@ -266,6 +266,45 @@ describe('what a run was told', () => {
     expect(closed).toMatchObject({ state: 'withdrawn', reason: 'merged-untried', for: robin });
     expect(closed).not.toHaveProperty('deferred');
     expect(closed).not.toHaveProperty('relays');
+    const again = replay([
+      ...opened,
+      { type: 'ask.closed', at: at(6), ask: 'a', state: 'withdrawn', reason: 'merged-untried' },
+      { ...opened[1]!, at: at(7) } as RunEvent,
+      {
+        type: 'ask.closed',
+        at: at(8),
+        ask: 'a',
+        state: 'answered',
+        answer: { choice: 'allow', by: 'Robin' },
+      },
+    ]).asks[0]!;
+    expect(again).toMatchObject({ state: 'answered', answer: { choice: 'allow' } });
+    expect(again).not.toHaveProperty('reason');
+  });
+
+  it('starts the lists of a run and an ask afresh when the record gives them in another shape', () => {
+    const sam = { kind: 'teammate' as const, name: 'Sam' };
+    const model = replay([
+      {
+        type: 'run.started',
+        at: at(0),
+        run: { id: 'r', title: 'Work', limits: 'none', sessions: {} },
+      } as unknown as RunEvent,
+      {
+        type: 'ask.opened',
+        at: at(1),
+        ask: { id: 'a', run: 'r', from: 'Claude', says: 'Go?', choices: [], waiting: 'blocked', relays: 2 },
+      } as unknown as RunEvent,
+      { type: 'limit.reported', at: at(2), run: 'r', window: 'five_hour' },
+      { type: 'session.started', at: at(3), run: 'r', session: 's2' },
+      { type: 'ask.relayed', at: at(4), ask: 'a', to: sam },
+      { type: 'ask.reminded', at: at(5), ask: 'a' },
+    ]);
+    expect(model.runs[0]).toMatchObject({
+      limits: [{ window: 'five_hour', at: at(2) }],
+      sessions: [{ session: 's2', at: at(3) }],
+    });
+    expect(model.asks[0]).toMatchObject({ relays: [{ at: at(4), to: sam }], reminders: [{ at: at(5) }] });
   });
 
   it('keeps who answered, an agent standing in for a person, beside the name it answered by', () => {

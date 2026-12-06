@@ -37,8 +37,8 @@ Fold the events in order into the run model, as `replay` does:
   `output`;
 - `step.ended` sets the step's `state`, `detail`, `reason`, `exit` and `files`;
 - `ask.opened` for an ask that is closed opens it again, without its answer; for an open ask it changes nothing;
-- `ask.closed` sets the ask's `state`, its answer when the event carries one and its `reason` when the event gives
-  one, and drops its `deferred`;
+- `ask.closed` sets the ask's `state`, its answer when the event carries one and its `reason`, dropped when the event
+  gives none, and drops its `deferred`;
 - `ask.relayed` on an open ask makes its `to` the ask's `for`; `ask.deferred`, `ask.resumed`, `ask.reminded` and
   `ask.relayed` change nothing else the form keeps, and nothing at all on a closed ask;
 - `run.state` sets the run's `state`, and its `reason` only when the state is `failed` or `stopped`;
