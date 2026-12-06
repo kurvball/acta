@@ -26,7 +26,7 @@ export function resumeFrom(record: Readable): Resumed | null {
       out.push({ type: 'turn.ended', at, turn: turn.id, state: 'stopped', reason: RESTARTED });
     }
     for (const ask of model.asks.filter((each) => each.state === 'open'))
-      out.push({ type: 'ask.closed', at, ask: ask.id, state: 'withdrawn' });
+      out.push({ type: 'ask.closed', at, ask: ask.id, state: 'withdrawn', reason: RESTARTED });
     for (const run of model.runs.filter((each) => !isSettled(each.state)))
       out.push({ type: 'run.state', at, run: run.id, state: 'stopped', reason: RESTARTED });
     return out;

@@ -39,7 +39,7 @@ the record wrote as the step's `ownKind`.
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | `canonical(record)`   | The record's [canonical form](/concepts/comparing/): structural ids, no times, usage or source ids |
 | `canonicalText(form)` | The form as JSON on one line, every object's keys sorted, ready to compare as text                 |
-| `CANONICAL_VERSION`   | The version of the [canonical algorithm](/reference/canonical/) the form follows, `1`              |
+| `CANONICAL_VERSION`   | The version of the [canonical algorithm](/reference/canonical/) the form follows, `2`              |
 | `Canonical`           | The form, as a type                                                                                |
 
 ## `@kurvball/acta/claude-code`
@@ -52,7 +52,8 @@ the record wrote as the step's `ownKind`.
 | `claudeCodeReader(options?)`      | Reads a transcript line by line as it grows, and returns each line's events, scrubbed unless `scrub: false`; its `source` is the record's source from the lines read so far |
 
 Options: `title`, `model`, `details` (keep tool results), `subagents` (each sub-agent's lines by agent id), `scrub`,
-and `told`, the role the run's agent was given (Cast's `toldLink`).
+and `told`, the role the run's agent was given (Cast's `toldLink`). `name`, `kind`, `project` and `origin` write the
+session's short name, kind, project and the record it was started from on the run's start <Since v="unreleased" />.
 `fromClaudeCode` takes a sub-agent's folder from its own lines; `claudeCodeReader`, reading line by line, gives it the
 folder its parent had when it started it.
 
@@ -63,15 +64,23 @@ folder its parent had when it started it.
 `agentSdkReader(options?)` reads the Agent SDK's message stream as a host runs it, and takes the host's own facts.
 Each method returns the events it adds, scrubbed unless `scrub: false`.
 
-| Method                                             | What it records                                                                                                                                                                   |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read(message, at?)`                               | A message of the stream: the session's start, responses, tool calls and results, sub-agents, background tasks, a rule's denial, compaction, and partial text with `partial: true` |
-| `prompt(text, attachments?, at?)`                  | The person's prompt, as a person turn; `prompt(text, { attachments?, at?, speaker? })` names another speaker                                                                      |
-| `asked(request, at?)`                              | A permission ask from `canUseTool`, or an `input` ask for an MCP server's request                                                                                                 |
-| `answered(id, answer, at?)`                        | The answer: `canUseTool`'s result, or the input request's `action` and `content`                                                                                                  |
-| `checkpoint(id, files?, at?)`, `restored(id, at?)` | A checkpoint the host made, and a rewind to it                                                                                                                                    |
-| `interrupted(at?)`                                 | A person stopped the run: the turn ends `stopped` with the reason `interrupted`                                                                                                   |
-| `end(at?)`                                         | The run is over: open asks are withdrawn and running turns end                                                                                                                    |
+| Method                                                    | What it records                                                                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read(message, at?)`                                      | A message of the stream: the session's start, responses, tool calls and results, sub-agents, background tasks, a rule's denial, compaction, rate limits, and partial text with `partial: true` |
+| `prompt(text, attachments?, at?)`                         | The person's prompt, as a person turn; `prompt(text, { attachments?, at?, speaker? })` names another speaker                                                                                   |
+| `asked(request, at?)`                                     | A permission ask from `canUseTool`, or an `input` ask for an MCP server's request; `asked(request, { at?, for?, consequence?, goesAhead? })` says who it waits on and what waiting costs       |
+| `answered(id, answer, at?)`                               | The answer: `canUseTool`'s result, or the input request's `action` and `content`; `answered(id, answer, { at?, speaker?, reason? })` says who answered and why the ask closed                  |
+| `withdrawn(id, reason?, at?)`                             | The ask closed without an answer, with a word for why                                                                                                                                          |
+| `deferred(id, until?, at?)`, `resumed(id, at?)`           | The ask set aside, until a time, and brought back                                                                                                                                              |
+| `relayed(id, to, { by?, at? })`, `reminded(id, options?)` | The ask relayed to another speaker, and a reminder `{ to?, by?, at? }`                                                                                                                         |
+| `fresh({ notes?, session?, at? })`                        | A fresh start: the notes the next conversation begins from, written when the stream next names a new session, or at once with `session`                                                        |
+| `checkpoint(id, files?, at?)`, `restored(id, at?)`        | A checkpoint the host made, and a rewind to it                                                                                                                                                 |
+| `interrupted(at?)`                                        | A person stopped the run: the turn ends `stopped` with the reason `interrupted`                                                                                                                |
+| `end(at?)`                                                | The run is over: open asks are withdrawn and running turns end                                                                                                                                 |
+
+The options of `asked` and `answered`, and `withdrawn`, `deferred`, `resumed`, `relayed`, `reminded` and `fresh`:
+
+<Since v="unreleased" />
 
 Options: those of `claudeCodeReader` but `subagents`, and `partial`, and `resume`: the record so far, after a host
 restart. The [guide](/guides/record-an-agent-sdk-run/) shows a host using it.
@@ -85,7 +94,8 @@ restart. The [guide](/guides/record-an-agent-sdk-run/) shows a host using it.
 | `fromMessages(exchanges, options?)` | A record from logged Messages API exchanges: each `{ request, response, sent?, at? }`                       |
 | `messagesReader(options?)`          | Reads as an app runs: `request(params, at?)`, `response(message, at?)`, `stream(event, at?)` and `end(at?)` |
 
-Options: `run`, `title`, `person`, `agent`, `model`, `details`, `scrub`, `partial`, `told`, and two callbacks:
+Options: `run`, `title`, `person`, `agent`, `model`, `details`, `scrub`, `partial`, `told`, `name`, `kind`, `project`,
+`origin`, and two callbacks:
 `askOf(tool)` returns `{ says, choices?, kind? }` for a tool that asks a person, and `agentOf(tool)` returns
 `{ title? }` for one that starts another agent. The [guide](/guides/record-messages-api-exchanges/) shows both.
 
@@ -113,8 +123,9 @@ written until a later frame finishes it, so no piece of a secret reaches the eve
 
 <Since v="0.1.0" />
 
-`docFromMarkdown(id, markdown, fallbackTitle, previous?)` reads a Markdown file as a document, with each section that
-changed against `previous` kept with its text before. `markdownFromDoc(doc)` writes a document back as Markdown, every
+`docFromMarkdown(id, markdown, fallbackTitle, previous?, by?)` reads a Markdown file as a document, with each section
+that changed against `previous` kept with its text before, and with `by`, the speaker who changed it, as its
+`changedBy` <Since v="unreleased" />. `markdownFromDoc(doc)` writes a document back as Markdown, every
 block included.
 
 ## `@kurvball/acta/schema/v1/*`

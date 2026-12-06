@@ -37,6 +37,25 @@
         "stopped"
       ]
     },
+    "Origin": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "run"
+      ]
+    },
     "Todo": {
       "type": "object",
       "properties": {
@@ -73,6 +92,9 @@
           ]
         },
         "name": {
+          "type": "string"
+        },
+        "onBehalfOf": {
           "type": "string"
         }
       },
@@ -452,6 +474,9 @@
         },
         "before": {
           "type": "string"
+        },
+        "changedBy": {
+          "$ref": "#/$defs/Speaker"
         }
       },
       "required": [
@@ -560,6 +585,19 @@
                   },
                   "title": {
                     "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "$ref": "#/$defs/Origin"
                   },
                   "parent": {
                     "type": "string",
@@ -1172,7 +1210,17 @@
                   "remember": {
                     "type": "boolean"
                   },
-                  "input": {}
+                  "input": {},
+                  "for": {
+                    "$ref": "#/$defs/Speaker"
+                  },
+                  "consequence": {
+                    "type": "string"
+                  },
+                  "goesAhead": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
                 },
                 "required": [
                   "id",
@@ -1238,6 +1286,9 @@
                   "by": {
                     "type": "string"
                   },
+                  "speaker": {
+                    "$ref": "#/$defs/Speaker"
+                  },
                   "input": {},
                   "interrupt": {
                     "type": "boolean"
@@ -1246,11 +1297,144 @@
                 "required": [
                   "by"
                 ]
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
               }
             },
             "required": [
               "ask",
               "state"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ask.deferred"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "ask"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ask.resumed"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ask"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ask.reminded"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "$ref": "#/$defs/Speaker"
+              },
+              "by": {
+                "$ref": "#/$defs/Speaker"
+              }
+            },
+            "required": [
+              "ask"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ask.relayed"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "$ref": "#/$defs/Speaker"
+              },
+              "by": {
+                "$ref": "#/$defs/Speaker"
+              }
+            },
+            "required": [
+              "ask",
+              "to"
             ]
           }
         },
@@ -1434,6 +1618,91 @@
             "required": [
               "run",
               "trigger"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "limit.reported"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              },
+              "utilization": {
+                "type": "number",
+                "minimum": 0
+              },
+              "resets": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              },
+              "threshold": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "run",
+              "window"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "session.started"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session": {
+                "type": "string",
+                "minLength": 1
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "run",
+              "session"
             ]
           }
         }

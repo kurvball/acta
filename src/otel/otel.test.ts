@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { tidy } from '../../test/records/agent-sdk.ts';
 import { exchanges } from '../../test/records/messages.ts';
 import { twin } from '../../test/records/twins.ts';
+import { host } from '../../test/records/host.ts';
 import { errorsOf, validRecord } from '../../test/schema.ts';
 import { canonical, canonicalText } from '../canonical/canonical.ts';
 import { fromMessages } from '../messages/messages.ts';
@@ -20,6 +21,7 @@ const records: Record<string, RunRecord> = {
   twin: twin({ folder: '/srv/a/shop', ids: 'a', minute: 1, thoughts: 1, firstDone: 'read' }),
   'agent-sdk': tidy,
   messages: fromMessages(exchanges),
+  host,
 };
 
 const spansOf = (otlp: Otlp): Span[] =>
@@ -407,5 +409,37 @@ describe('the OpenTelemetry mapping', () => {
       ],
     } as unknown as Otlp;
     expect(() => fromOtlp(otlp)).not.toThrow();
+  });
+
+  it('keeps a host’s needs, limits and fresh starts without their words or people’s names', () => {
+    const text = JSON.stringify(toOtlp(host));
+    for (const said of [
+      'Basket total',
+      'The fix waits',
+      'The merge waits',
+      'rounds once',
+      'Robin',
+      'Sam',
+      'project',
+      'onBehalfOf',
+    ])
+      expect(text, said).not.toContain(said);
+    const back = fromOtlp(toOtlp(host));
+    const types = new Set(back.events.map((event) => event.type));
+    for (const type of [
+      'limit.reported',
+      'session.started',
+      'ask.deferred',
+      'ask.resumed',
+      'ask.relayed',
+      'ask.reminded',
+    ])
+      expect(types, type).toContain(type);
+    const run = replay(back).runs[0]!;
+    expect(run.limits?.map((limit) => [limit.window, limit.status])).toEqual([
+      ['five_hour', 'warning'],
+      ['seven_day', 'allowed'],
+    ]);
+    expect(run).toMatchObject({ kind: 'fix', origin: { run: 'p1' } });
   });
 });

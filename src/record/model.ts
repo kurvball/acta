@@ -38,9 +38,19 @@ export interface Told {
   target: string;
 }
 
+export interface Origin {
+  run: string;
+  session?: string;
+  turn?: string;
+}
+
 export interface Run {
   id: string;
   title: string;
+  name?: string;
+  kind?: string;
+  project?: string;
+  origin?: Origin;
   parent?: string;
   activity?: string;
   fork?: { reason: string; step?: string; group?: string };
@@ -55,6 +65,23 @@ export interface Run {
   todos?: Todo[];
   checkpoints?: Checkpoint[];
   compactions?: Compaction[];
+  limits?: Limit[];
+  sessions?: FreshStart[];
+}
+
+export interface Limit {
+  window: string;
+  utilization?: number;
+  resets?: string;
+  status?: string;
+  threshold?: number;
+  at: string;
+}
+
+export interface FreshStart {
+  session: string;
+  notes?: string;
+  at: string;
 }
 
 export interface Todo {
@@ -107,6 +134,7 @@ export interface StepFile {
 export interface Speaker {
   kind: SpeakerKind;
   name: string;
+  onBehalfOf?: string;
 }
 
 export interface Attachment {
@@ -180,9 +208,27 @@ export interface Answer {
   choices?: string[];
   text?: string;
   by: string;
+  speaker?: Speaker;
   at: string;
   input?: unknown;
   interrupt?: boolean;
+}
+
+export interface Deferral {
+  at: string;
+  until?: string;
+}
+
+export interface Reminder {
+  at: string;
+  to?: Speaker;
+  by?: Speaker;
+}
+
+export interface Relay {
+  at: string;
+  to: Speaker;
+  by?: Speaker;
 }
 
 export interface Ask {
@@ -210,6 +256,13 @@ export interface Ask {
   confirm?: 'explicit';
   remember?: boolean;
   input?: unknown;
+  for?: Speaker;
+  consequence?: string;
+  goesAhead?: string;
+  deferred?: Deferral;
+  reminders?: Reminder[];
+  relays?: Relay[];
+  reason?: string;
 }
 
 export interface FileEntry {
@@ -231,6 +284,7 @@ export interface Section {
   state?: SectionState;
   blocks: Block[];
   before?: string;
+  changedBy?: Speaker;
 }
 
 export interface Doc {

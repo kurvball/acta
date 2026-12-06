@@ -8,6 +8,7 @@ import {
   type AskKind,
   type Run,
   type Call,
+  type Limit,
   type RunModel,
   type Step,
   type StepKind,
@@ -24,6 +25,42 @@ const replaceWhere = <T extends { id: string }>(items: T[], id: string, change: 
 };
 
 const has = (items: { id: string }[], id: string): boolean => items.some((item) => item.id === id);
+
+const withOpenAsk = (model: RunModel, id: string, change: (ask: Ask) => Ask): RunModel => {
+  const asks = replaceWhere(model.asks, id, (ask) => (ask.state === 'open' ? change(ask) : ask));
+  return asks === model.asks ? model : { ...model, asks };
+};
+
+const listed = <T>(items: T[] | undefined): T[] => (Array.isArray(items) ? items : []);
+
+function closeAsk(ask: Ask, event: Extract<RunEvent, { type: 'ask.closed' }>): Ask {
+  const next: Ask = {
+    ...ask,
+    state: event.state,
+    ...(event.answer && { answer: { ...event.answer, at: event.at } }),
+  };
+  delete next.deferred;
+  if (event.reason === undefined) delete next.reason;
+  else next.reason = event.reason;
+  return next;
+}
+
+function withLimit(run: Run, event: Extract<RunEvent, { type: 'limit.reported' }>): Run {
+  const limit: Limit = {
+    window: event.window,
+    at: event.at,
+    ...(event.utilization !== undefined && { utilization: event.utilization }),
+    ...(event.resets !== undefined && { resets: event.resets }),
+    ...(event.status !== undefined && { status: event.status }),
+    ...(event.threshold !== undefined && { threshold: event.threshold }),
+  };
+  const before = listed(run.limits);
+  const at = before.findIndex((each) => each.window === limit.window);
+  return {
+    ...run,
+    limits: at === -1 ? [...before, limit] : before.map((each, i) => (i === at ? limit : each)),
+  };
+}
 
 const withRun = (model: RunModel, id: string, change: (run: Run) => Run): RunModel => {
   const runs = replaceWhere(model.runs, id, change);
@@ -234,14 +271,39 @@ function apply(model: RunModel, event: RunEvent): RunModel {
       return { ...model, asks: replaceWhere(model.asks, known.id, () => ask) };
     }
     case 'ask.closed':
-      return {
-        ...model,
-        asks: replaceWhere(model.asks, event.ask, (ask) => ({
-          ...ask,
-          state: event.state,
-          ...(event.answer && { answer: { ...event.answer, at: event.at } }),
-        })),
-      };
+      return { ...model, asks: replaceWhere(model.asks, event.ask, (ask) => closeAsk(ask, event)) };
+    case 'ask.deferred':
+      return withOpenAsk(model, event.ask, (ask) => ({
+        ...ask,
+        deferred: { at: event.at, ...(event.until !== undefined && { until: event.until }) },
+      }));
+    case 'ask.resumed':
+      return withOpenAsk(model, event.ask, (ask) => {
+        const next = { ...ask };
+        delete next.deferred;
+        return next;
+      });
+    case 'ask.reminded':
+      return withOpenAsk(model, event.ask, (ask) => ({
+        ...ask,
+        reminders: [
+          ...listed(ask.reminders),
+          {
+            at: event.at,
+            ...(event.to !== undefined && { to: event.to }),
+            ...(event.by !== undefined && { by: event.by }),
+          },
+        ],
+      }));
+    case 'ask.relayed':
+      return withOpenAsk(model, event.ask, (ask) => ({
+        ...ask,
+        for: event.to,
+        relays: [
+          ...listed(ask.relays),
+          { at: event.at, to: event.to, ...(event.by !== undefined && { by: event.by }) },
+        ],
+      }));
     case 'doc.set':
       return has(model.docs, event.doc.id)
         ? { ...model, docs: replaceWhere(model.docs, event.doc.id, () => event.doc) }
@@ -290,6 +352,24 @@ function apply(model: RunModel, event: RunEvent): RunModel {
           },
         ],
       }));
+    case 'limit.reported':
+      return withRun(model, event.run, (run) => withLimit(run, event));
+    case 'session.started':
+      return withRun(model, event.run, (run) =>
+        listed(run.sessions).some((each) => each.session === event.session)
+          ? run
+          : {
+              ...run,
+              sessions: [
+                ...listed(run.sessions),
+                {
+                  session: event.session,
+                  at: event.at,
+                  ...(event.notes !== undefined && { notes: event.notes }),
+                },
+              ],
+            },
+      );
     default:
       return model;
   }

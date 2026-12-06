@@ -1,4 +1,4 @@
-import type { Block, Doc, Section } from '../record/model.ts';
+import type { Block, Doc, Section, Speaker } from '../record/model.ts';
 
 export function headingOf(raw: string): { level: 1 | 2; text: string } | null {
   const line = raw.replace(/^ {1,3}/, '');
@@ -30,7 +30,13 @@ const slug = (heading: string, taken: Set<string>): string => {
   return id;
 };
 
-export function docFromMarkdown(id: string, markdown: string, fallbackTitle: string, previous?: Doc): Doc {
+export function docFromMarkdown(
+  id: string,
+  markdown: string,
+  fallbackTitle: string,
+  previous?: Doc,
+  by?: Speaker,
+): Doc {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   let title = '';
   let fence: string | null = null;
@@ -61,6 +67,7 @@ export function docFromMarkdown(id: string, markdown: string, fallbackTitle: str
       if (previous && oldText !== part.text) {
         section.state = 'changed';
         if (oldText !== undefined) section.before = oldText;
+        if (by) section.changedBy = by;
       }
       return section;
     });

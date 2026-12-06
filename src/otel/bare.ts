@@ -1,4 +1,5 @@
 import type { RunEvent } from '../record/events.ts';
+import type { Speaker } from '../record/model.ts';
 
 export type Bare = { type: string; at: string } & Record<string, unknown>;
 
@@ -8,10 +9,15 @@ function without<T extends object>(value: T, ...keys: string[]): T {
   return copy as T;
 }
 
+function nameless(speaker: Speaker): Speaker {
+  const kept = without(speaker, 'onBehalfOf');
+  return speaker.kind === 'person' || speaker.kind === 'teammate' ? { ...kept, name: '' } : kept;
+}
+
 export function bare(event: RunEvent): Bare | null {
   switch (event.type) {
     case 'run.started': {
-      const run = without(event.run, 'activity');
+      const run = without(event.run, 'activity', 'name', 'project');
       return {
         ...event,
         run: { ...run, title: '', ...(run.fork && { fork: { ...run.fork, reason: '' } }) },
@@ -23,7 +29,7 @@ export function bare(event: RunEvent): Bare | null {
         ...event,
         turn: {
           ...event.turn,
-          speaker: { ...speaker, name: speaker.kind === 'person' ? '' : speaker.name },
+          speaker: nameless(speaker),
           ...(attachments && { attachments: attachments.map((each) => ({ ...each, name: '' })) }),
         },
       };
@@ -46,16 +52,43 @@ export function bare(event: RunEvent): Bare | null {
     case 'step.ended':
       return without(event, 'detail');
     case 'ask.opened': {
-      const ask = without(event.ask, 'command', 'title', 'why', 'input', 'risk', 'suggestions');
+      const ask = without(
+        event.ask,
+        'command',
+        'title',
+        'why',
+        'input',
+        'risk',
+        'suggestions',
+        'consequence',
+      );
       return {
         ...event,
-        ask: { ...ask, says: '', choices: ask.choices.map((choice) => ({ ...choice, label: '' })) },
+        ask: {
+          ...ask,
+          says: '',
+          choices: ask.choices.map((choice) => ({ ...choice, label: '' })),
+          ...(ask.for && { for: nameless(ask.for) }),
+        },
       };
     }
-    case 'ask.closed':
-      return event.answer
-        ? { ...event, answer: { ...without(event.answer, 'text', 'input'), by: '' } }
-        : event;
+    case 'ask.closed': {
+      if (!event.answer) return event;
+      const answer = without(event.answer, 'text', 'input');
+      return {
+        ...event,
+        answer: { ...answer, by: '', ...(answer.speaker && { speaker: nameless(answer.speaker) }) },
+      };
+    }
+    case 'ask.reminded':
+    case 'ask.relayed':
+      return {
+        ...event,
+        ...(event.to && { to: nameless(event.to) }),
+        ...(event.by && { by: nameless(event.by) }),
+      };
+    case 'session.started':
+      return without(event, 'notes');
     case 'doc.set':
       return { ...event, doc: { ...event.doc, title: '', sections: [] } };
     case 'todo.set':
@@ -65,6 +98,9 @@ export function bare(event: RunEvent): Bare | null {
     case 'checkpoint':
     case 'checkpoint.restored':
     case 'context.compacted':
+    case 'ask.deferred':
+    case 'ask.resumed':
+    case 'limit.reported':
       return event;
     default: {
       const unknown = event as { type: string; at: string };

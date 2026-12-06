@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { twin } from '../../test/records/twins.ts';
 import type { RunEvent, RunRecord } from '../record/events.ts';
-import { canonical, canonicalText } from './canonical.ts';
+import { canonical, canonicalText, CANONICAL_VERSION } from './canonical.ts';
+import { host } from '../../test/records/host.ts';
 
 const base = twin({ folder: '/srv/a/shop', ids: 'a', minute: 1, thoughts: 1, firstDone: 'read' });
 const other = twin({ folder: '/tmp/work/shop', ids: 'b', minute: 7, thoughts: 2, firstDone: 'test' });
@@ -255,5 +256,33 @@ describe('canonical', () => {
       'Saved in ..',
       'Kept /srv/a/shop.git and /mnt/srv/a/shop/z',
     ]);
+  });
+
+  it('keeps who an ask is for, what waiting costs, why it closed and who answered, at version 2', () => {
+    const form = canonical(host);
+    expect(form.version).toBe(CANONICAL_VERSION);
+    expect(CANONICAL_VERSION).toBe(2);
+    const run = form.runs[0] as Record<string, unknown> & {
+      asks: Record<string, unknown>[];
+      docs: { sections: Record<string, unknown>[] }[];
+    };
+    expect(run.asks[0]).toMatchObject({
+      for: { kind: 'teammate', name: 'Sam' },
+      consequence: 'The fix waits until the tests have run.',
+      answer: { by: 'Lead', speaker: { kind: 'agent', name: 'Lead', onBehalfOf: 'Robin' } },
+    });
+    expect(run.asks[1]).toMatchObject({ state: 'withdrawn', reason: 'merged-untried' });
+    for (const set of ['goesAhead', 'deferred', 'relays', 'reminders'])
+      expect(run.asks[0], set).not.toHaveProperty(set);
+    for (const set of ['name', 'kind', 'project', 'origin', 'limits', 'sessions'])
+      expect(run, set).not.toHaveProperty(set);
+    const doc = run.docs[0]!;
+    expect(doc.sections[0]).toMatchObject({ changedBy: { kind: 'person', name: 'Robin' } });
+  });
+
+  it('leaves a record without the new fields as it was, but for the version', () => {
+    const form = JSON.parse(canonicalText(canonical(base))) as Record<string, unknown>;
+    expect(form.version).toBe(2);
+    expect(canonicalText(canonical(base))).not.toMatch(/onBehalfOf|changedBy|consequence|"for"/);
   });
 });

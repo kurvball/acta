@@ -303,6 +303,10 @@ export function toOtlp(record: RunRecord, options: ExportOptions = {}): Otlp {
         askRun.set(event.ask.id, event.ask.run);
         return note(event.ask.run, event, seq);
       case 'ask.closed':
+      case 'ask.deferred':
+      case 'ask.resumed':
+      case 'ask.reminded':
+      case 'ask.relayed':
         return note(askRun.get(event.ask), event, seq);
       case 'doc.set':
         return note(event.doc.run, event, seq);
@@ -319,6 +323,8 @@ export function toOtlp(record: RunRecord, options: ExportOptions = {}): Otlp {
       case 'checkpoint':
       case 'checkpoint.restored':
       case 'context.compacted':
+      case 'limit.reported':
+      case 'session.started':
         return note(event.run, event, seq);
       default:
         return note(undefined, event as RunEvent, seq);

@@ -8,6 +8,7 @@ import { canonical, canonicalText } from '../src/canonical/canonical.ts';
 import { twin } from '../test/records/twins.ts';
 import { tidy } from '../test/records/agent-sdk.ts';
 import { exchanges } from '../test/records/messages.ts';
+import { host } from '../test/records/host.ts';
 import { fromMessages } from '../src/messages/messages.ts';
 import { toOtlp } from '../src/otel/export.ts';
 import {
@@ -40,6 +41,8 @@ import {
   DEFS,
   askFields,
   answerFields,
+  needFields,
+  limitFields,
 } from './schema-parts.ts';
 
 export function runModelSchema(): Schema {
@@ -131,6 +134,9 @@ export function canonicalSchema(): Schema {
         state: oneOf(ASK_STATES),
         answer: object(answerFields, ['by']),
         ...askFields,
+        for: ref('Speaker'),
+        consequence: string,
+        reason: word,
       },
       ['id', 'from', 'says', 'choices', 'waiting', 'state'],
     ),
@@ -142,7 +148,13 @@ export function canonicalSchema(): Schema {
         state: oneOf(DOC_STATES),
         sections: list(
           object(
-            { heading: string, state: oneOf(SECTION_STATES), before: string, blocks: list(ref('Block')) },
+            {
+              heading: string,
+              state: oneOf(SECTION_STATES),
+              before: string,
+              blocks: list(ref('Block')),
+              changedBy: ref('Speaker'),
+            },
             ['heading', 'blocks'],
           ),
         ),
@@ -221,6 +233,7 @@ export function recordSchema(): Schema {
       command: string,
       waiting: oneOf(ASK_WAITING),
       ...askFields,
+      ...needFields,
     },
     ['id', 'run', 'from', 'says', 'choices', 'waiting'],
   );
@@ -280,14 +293,21 @@ export function recordSchema(): Schema {
         ask: id,
         state: oneOf(without(ASK_STATES, 'open')),
         answer: object(answerFields, ['by']),
+        reason: word,
       },
       ['ask', 'state'],
     ),
+    event('ask.deferred', { ask: id, until: time }, ['ask']),
+    event('ask.resumed', { ask: id }, ['ask']),
+    event('ask.reminded', { ask: id, to: ref('Speaker'), by: ref('Speaker') }, ['ask']),
+    event('ask.relayed', { ask: id, to: ref('Speaker'), by: ref('Speaker') }, ['ask', 'to']),
     event('doc.set', { doc: ref('Doc') }, ['doc']),
     event('todo.set', { run: id, turn: id, items: list(ref('Todo')) }, ['run', 'items']),
     event('checkpoint', { run: id, turn: id, id, files: list(string) }, ['run', 'id']),
     event('checkpoint.restored', { run: id, checkpoint: id }, ['run', 'checkpoint']),
     event('context.compacted', { run: id, trigger: word, before: count, after: count }, ['run', 'trigger']),
+    event('limit.reported', { run: id, ...limitFields }, ['run', 'window']),
+    event('session.started', { run: id, session: id, notes: string }, ['run', 'session']),
   ];
   const source = object({ kind: word, version: string, session: string }, ['kind']);
   const root = object(
@@ -348,6 +368,8 @@ export function samples(): Record<string, unknown> {
     'record-agent-sdk.json': tidy,
     'run-model-agent-sdk.json': replay(tidy),
     'record-messages.json': fromMessages(exchanges),
+    'record-host.json': host,
+    'run-model-host.json': replay(host),
   };
 }
 
@@ -372,6 +394,7 @@ export function vectors(): Record<string, unknown> {
     'twin-b': b,
     refused,
     'agent-sdk': tidy,
+    host,
   })) {
     out[`${name}.record.json`] = record;
     out[`${name}.canonical.json`] = JSON.parse(canonicalText(canonical(record)));

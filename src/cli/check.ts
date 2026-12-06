@@ -4,6 +4,7 @@ import { replay } from '../record/reduce.ts';
 import { scrubJson, scrubText } from '../scrub/scrub.ts';
 import type { RunRecord } from '../record/events.ts';
 import { unknownIn } from './strict.ts';
+import { isTime } from '../record/time.ts';
 
 export interface Problem {
   path: string;
@@ -42,16 +43,30 @@ function changedPaths(before: unknown, after: unknown, path: string, found: stri
   }
 }
 
-const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const TIMES: Record<string, string[][]> = {
+  'ask.opened': [['ask', 'goesAhead']],
+  'ask.deferred': [['until']],
+  'limit.reported': [['resets']],
+};
+
+const NOT_TIME = 'is not a date and time such as 2026-01-15T12:00:00Z';
 
 function badTimes(value: unknown): Problem[] {
   const events = (value as { events?: unknown } | null)?.events;
   if (!Array.isArray(events)) return [];
   return events.flatMap((event, at) => {
-    const time = (event as { at?: unknown } | null)?.at;
-    return typeof time === 'string' && TIME.test(time) && !Number.isNaN(Date.parse(time))
-      ? []
-      : [{ path: `/events/${at}/at`, message: 'is not a date and time such as 2026-01-15T12:00:00Z' }];
+    const fields = (event ?? {}) as Record<string, unknown>;
+    const found = isTime(fields.at) ? [] : [{ path: `/events/${at}/at`, message: NOT_TIME }];
+    for (const path of TIMES[String(fields.type)] ?? []) {
+      const inner = path.reduce<unknown>(
+        (into, key) =>
+          into && typeof into === 'object' ? (into as Record<string, unknown>)[key] : undefined,
+        fields,
+      );
+      if (inner !== undefined && !isTime(inner))
+        found.push({ path: `/events/${at}/${path.join('/')}`, message: NOT_TIME });
+    }
+    return found;
   });
 }
 

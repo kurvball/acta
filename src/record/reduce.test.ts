@@ -186,4 +186,149 @@ describe('what a run was told', () => {
     ]);
     expect(turn).toMatchObject({ finish: 'end_turn', usage: { output: 3 } });
   });
+
+  it('keeps the latest report of each usage window, and each fresh start once', () => {
+    const run = replay([
+      { type: 'run.started', at: at(0), run: { id: 'r', title: 'Work', project: 'shop', kind: 'fix' } },
+      {
+        type: 'limit.reported',
+        at: at(1),
+        run: 'r',
+        window: 'five_hour',
+        utilization: 0.5,
+        status: 'allowed',
+      },
+      { type: 'limit.reported', at: at(2), run: 'r', window: 'seven_day', utilization: 0.2 },
+      {
+        type: 'limit.reported',
+        at: at(3),
+        run: 'r',
+        window: 'five_hour',
+        utilization: 0.9,
+        status: 'warning',
+      },
+      { type: 'session.started', at: at(4), run: 'r', session: 's2', notes: 'Begin from the plan.' },
+      { type: 'session.started', at: at(5), run: 'r', session: 's2' },
+      { type: 'limit.reported', at: at(6), run: 'nobody', window: 'five_hour' },
+    ]).runs[0]!;
+    expect(run).toMatchObject({ project: 'shop', kind: 'fix' });
+    expect(run.limits).toEqual([
+      { window: 'five_hour', at: at(3), utilization: 0.9, status: 'warning' },
+      { window: 'seven_day', at: at(2), utilization: 0.2 },
+    ]);
+    expect(run.sessions).toEqual([{ session: 's2', at: at(4), notes: 'Begin from the plan.' }]);
+  });
+
+  it('sets an open ask aside and back, relays and reminds it, and closes it with a reason', () => {
+    const robin = { kind: 'person' as const, name: 'Robin' };
+    const sam = { kind: 'teammate' as const, name: 'Sam' };
+    const opened: RunEvent[] = [
+      { type: 'run.started', at: at(0), run: { id: 'r', title: 'Work' } },
+      {
+        type: 'ask.opened',
+        at: at(1),
+        ask: {
+          id: 'a',
+          run: 'r',
+          from: 'Claude',
+          says: 'Try the preview?',
+          choices: [],
+          waiting: 'blocked',
+          for: robin,
+          consequence: 'The merge waits on the try.',
+          goesAhead: at(30),
+        },
+      },
+      { type: 'ask.deferred', at: at(2), ask: 'a', until: at(20) },
+    ];
+    expect(replay(opened).asks[0]).toMatchObject({
+      deferred: { at: at(2), until: at(20) },
+      goesAhead: at(30),
+    });
+    const handled = replay([
+      ...opened,
+      { type: 'ask.resumed', at: at(3), ask: 'a' },
+      { type: 'ask.relayed', at: at(4), ask: 'a', to: sam, by: robin },
+      { type: 'ask.reminded', at: at(5), ask: 'a', to: sam },
+    ]).asks[0]!;
+    expect(handled).not.toHaveProperty('deferred');
+    expect(handled).toMatchObject({
+      for: sam,
+      relays: [{ at: at(4), to: sam, by: robin }],
+      reminders: [{ at: at(5), to: sam }],
+    });
+    const closed = replay([
+      ...opened,
+      { type: 'ask.closed', at: at(6), ask: 'a', state: 'withdrawn', reason: 'merged-untried' },
+      { type: 'ask.relayed', at: at(7), ask: 'a', to: sam },
+      { type: 'ask.deferred', at: at(8), ask: 'a' },
+    ]).asks[0]!;
+    expect(closed).toMatchObject({ state: 'withdrawn', reason: 'merged-untried', for: robin });
+    expect(closed).not.toHaveProperty('deferred');
+    expect(closed).not.toHaveProperty('relays');
+    const again = replay([
+      ...opened,
+      { type: 'ask.closed', at: at(6), ask: 'a', state: 'withdrawn', reason: 'merged-untried' },
+      { ...opened[1]!, at: at(7) } as RunEvent,
+      {
+        type: 'ask.closed',
+        at: at(8),
+        ask: 'a',
+        state: 'answered',
+        answer: { choice: 'allow', by: 'Robin' },
+      },
+    ]).asks[0]!;
+    expect(again).toMatchObject({ state: 'answered', answer: { choice: 'allow' } });
+    expect(again).not.toHaveProperty('reason');
+  });
+
+  it('starts the lists of a run and an ask afresh when the record gives them in another shape', () => {
+    const sam = { kind: 'teammate' as const, name: 'Sam' };
+    const model = replay([
+      {
+        type: 'run.started',
+        at: at(0),
+        run: { id: 'r', title: 'Work', limits: 'none', sessions: {} },
+      } as unknown as RunEvent,
+      {
+        type: 'ask.opened',
+        at: at(1),
+        ask: { id: 'a', run: 'r', from: 'Claude', says: 'Go?', choices: [], waiting: 'blocked', relays: 2 },
+      } as unknown as RunEvent,
+      { type: 'limit.reported', at: at(2), run: 'r', window: 'five_hour' },
+      { type: 'session.started', at: at(3), run: 'r', session: 's2' },
+      { type: 'ask.relayed', at: at(4), ask: 'a', to: sam },
+      { type: 'ask.reminded', at: at(5), ask: 'a' },
+    ]);
+    expect(model.runs[0]).toMatchObject({
+      limits: [{ window: 'five_hour', at: at(2) }],
+      sessions: [{ session: 's2', at: at(3) }],
+    });
+    expect(model.asks[0]).toMatchObject({ relays: [{ at: at(4), to: sam }], reminders: [{ at: at(5) }] });
+  });
+
+  it('keeps who answered, an agent standing in for a person, beside the name it answered by', () => {
+    const lead = { kind: 'agent' as const, name: 'Lead', onBehalfOf: 'Robin' };
+    const record: RunRecord = {
+      version: 1,
+      source: { kind: 'hand' },
+      events: [
+        { type: 'run.started', at: at(0), run: { id: 'r', title: 'Work' } },
+        {
+          type: 'ask.opened',
+          at: at(1),
+          ask: { id: 'a', run: 'r', from: 'Claude', says: 'Go?', choices: [], waiting: 'blocked' },
+        },
+        {
+          type: 'ask.closed',
+          at: at(2),
+          ask: 'a',
+          state: 'answered',
+          answer: { text: 'Go', by: 'Lead', speaker: lead },
+        },
+      ],
+    };
+    expect(validRecord(record), errorsOf(validRecord)).toBe(true);
+    expect(replay(record).asks[0]?.answer).toEqual({ text: 'Go', by: 'Lead', speaker: lead, at: at(2) });
+  });
 });

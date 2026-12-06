@@ -33,8 +33,9 @@ import { systemReader, type Inside } from './system.ts';
 import type { Attachment, Doc, Quorum, RunState, Slot, Speaker, StepState, Told } from '../record/model.ts';
 import type { Readable } from '../record/reduce.ts';
 import { resumeFrom } from './resume.ts';
+import { sessionFieldsOf, type SessionOptions } from './session.ts';
 
-export interface ClaudeCodeOptions {
+export interface ClaudeCodeOptions extends SessionOptions {
   run?: string;
   title?: string;
   person?: string;
@@ -140,6 +141,7 @@ export function readerCore(
       run: {
         id: run,
         title: options.title ?? (mode === 'stream' ? 'Agent SDK session' : 'Claude Code session'),
+        ...sessionFieldsOf(options),
         ...(name && { model: name }),
         ...(cwd && { cwd }),
         ...(options.told && { told: options.told }),
@@ -241,8 +243,9 @@ export function readerCore(
     if (markdown === null || (open.tool !== 'Write' && open.tool !== 'Edit' && open.tool !== 'MultiEdit'))
       return;
     const previous = docs.get(path) ?? previousOf(path, line);
+    const by = { kind: 'agent' as const, name: placeOf(open.run).speaker };
     const doc: Doc = {
-      ...docFromMarkdown(path, markdown, fileName(path), open.tool === 'Write' ? undefined : previous),
+      ...docFromMarkdown(path, markdown, fileName(path), open.tool === 'Write' ? undefined : previous, by),
       run: open.run,
       kind: 'Document',
     };

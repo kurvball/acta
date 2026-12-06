@@ -65,6 +65,48 @@ was rewound to (`checkpoint`, `checkpoint.restored`), and each time its context 
 and after (`context.compacted`). A turn's `streaming` holds the text a stream sent as `partial`, until the whole block
 replaces it.
 
+## Sessions and projects
+
+A run can say what kind of session it is and where it belongs. `name` is a short name beside the `title`, two or
+three words for a list. `kind` is one lowercase word, such as `path`, `fix`, `spike` or `set-up`. `project` is the
+project the run counts toward, so usage adds up by project; a child run counts toward its root's. `origin` links the
+record the session was started from: that record's root `run`, and its source `session` and the `turn` it was started
+at when they are known. Every reader takes these four as options and writes them on the run's start.
+
+## Needs
+
+An ask can say more than what the agent waits for. `for` is the speaker it waits on: a person, or the teammate it was
+relayed to. `consequence` says in one sentence what waiting on it costs, and `goesAhead` is when it goes ahead by
+itself. While it is open, a host records how it is handled: set aside until a time (`ask.deferred`) and brought back
+(`ask.resumed`), relayed to someone else (`ask.relayed`, which makes them its `for`), and each reminder
+(`ask.reminded`). The run model keeps an open ask's `deferred`, `relays` and `reminders`, and drops `deferred` when it
+closes; such an event for a closed ask changes nothing.
+
+`ask.closed` can carry a `reason`, one lowercase word, so an ask closed because the work went ahead without it says
+so: `merged-untried`, beside the state `withdrawn`. Readers close the asks a host restart cut off with the reason
+`host-restarted`.
+
+## Who answered
+
+An answer's `by` names who answered, as a string; its `speaker` says who they are. An agent that answers in a person's
+place is a speaker of kind `agent` whose `onBehalfOf` names the person: `{ kind: 'agent', name: 'Lead', onBehalfOf:
+'Robin' }`. Any speaker can carry `onBehalfOf`, a turn's included.
+
+## Rate limits
+
+`limit.reported` records a usage window the agent reported: its `window` (`five_hour`, `seven_day`, or the source's
+own word for another), its `utilization` as a fraction of the window where 1 is all of it, when it `resets`, its
+`status` (`allowed`, `warning`, `rejected`, or the source's own word) and the `threshold` it passed, also a fraction.
+The run model keeps each window's latest report in the run's `limits`. `agentSdkReader` reads the Agent SDK's
+`rate_limit_event`.
+
+## Fresh starts and memory
+
+`session.started` marks an agent that began a new conversation inside the same record: the new conversation's
+`session` id and the `notes` it began from. `source.session` keeps the first; the run model keeps each later one, once,
+in the run's `sessions`. A document's section keeps who changed it in `changedBy`: the agent that edited the file, or
+a person who corrected it.
+
 ## How version 1 grows
 
 The record only grows within version 1: a new optional field, or a new event type. A reader ignores a field or an event

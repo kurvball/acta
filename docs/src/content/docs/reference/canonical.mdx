@@ -10,9 +10,13 @@ import Since from '../../../components/Since.astro';
 
 The canonical form is the form two runs of the same work share. This page specifies it completely: an implementation
 that follows these rules and passes the [test vectors](#test-vectors) computes the same form as `acta canonical`. The
-form carries the algorithm's `version`, `1` here; compare two records with one version of it. Any change to a rule that
+form carries the algorithm's `version`, `2` here; compare two records with one version of it. Any change to a rule that
 changes a form raises the version, a new kept field included, so a form made by one set of rules is never compared with
 one made by another.
+
+Version 2 <Since v="unreleased" /> keeps who an ask is for, what waiting on it costs, why it closed, who answered, the
+person a speaker stands in for, and who changed a document's section. A record that holds none of them gives the form
+version 1 gave, but for its `version`.
 
 The output is `{ version, runs, docs }`, described by `canonical.schema.json`.
 
@@ -33,13 +37,17 @@ Fold the events in order into the run model, as `replay` does:
   `output`;
 - `step.ended` sets the step's `state`, `detail`, `reason`, `exit` and `files`;
 - `ask.opened` for an ask that is closed opens it again, without its answer; for an open ask it changes nothing;
-- `ask.closed` sets the ask's `state`, and its answer when the event carries one;
+- `ask.closed` sets the ask's `state`, its answer when the event carries one and its `reason`, dropped when the event
+  gives none, and drops its `deferred`;
+- `ask.relayed` on an open ask makes its `to` the ask's `for`; `ask.deferred`, `ask.resumed`, `ask.reminded` and
+  `ask.relayed` change nothing else the form keeps, and nothing at all on a closed ask;
 - `run.state` sets the run's `state`, and its `reason` only when the state is `failed` or `stopped`;
 - `doc.set` replaces the whole document;
 - `todo.set` replaces the run's todo list;
 - `checkpoint` adds a checkpoint to the run, unless one with its id is there; `checkpoint.restored` marks it rewound
   to;
-- `context.compacted` adds a compaction to the run;
+- `context.compacted` adds a compaction to the run, `limit.reported` replaces the run's report for its window, and
+  `session.started` adds a fresh start to the run unless one with its session is there;
 - `turn.text` with `partial: true` appends to, or replaces, the turn's `streaming` text and nothing else; the next
   `turn.text` without it, or the turn's end, clears `streaming`;
 - `ask.opened` keeps the ask's `kind` as the record wrote it, and the run model reads a kind it doesn't know as
@@ -82,18 +90,21 @@ decides only between things with the same content, and in the few places below t
 ## 3. Keep, and set aside
 
 **Kept:** a run's `title` (except a root run's), `state`, `reason`, `model`, `told`, `fork` and `join`; a turn's
-speaker (`kind`, `name`), trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output`
+speaker (`kind`, `name`, `onBehalfOf`), trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output`
 and attachment names; a step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's
 `name` and `input`, `state`, `reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices` (`id`,
 `label`, `intent`), `other`, `risk`, `command`, `waiting`, `state`, `kind` (as the record wrote it), `multiple`, `tool`, `title`, `why`, `path`, `suggestions`, `confirm`,
-`remember` and `input`, and its answer's `choice`, `choices`, `text`, `by`, `input` and `interrupt`; a run's todo list
+`remember`, `input`, `for`, `consequence` and `reason`, and its answer's `choice`, `choices`, `text`, `by`,
+`speaker`, `input` and `interrupt`; a run's todo list
 as it last stood (each item's `text` and `state`); a run's checkpoints (`turn`, `files`, and `restored: true` when it
 was rewound to); a
-document's `title`, `kind`, `state` and sections (`heading`, `state`, `before`, `blocks` whole).
+document's `title`, `kind`, `state` and sections (`heading`, `state`, `before`, `changedBy`, `blocks` whole). Every
+speaker kept is written with its `kind`, `name` and `onBehalfOf`.
 
 **Set aside:** every time; every usage count and call; response and call ids; the source; the record's title and a
-root run's, since they name the session rather than the work; step labels; `think` steps altogether; a run's
-`activity`, `cwd` and compactions; a turn's `streaming` text; a todo's `doing`; section ids.
+root run's, since they name the session rather than the work, and with them a run's `name`, `kind`, `project` and
+`origin`; step labels; `think` steps altogether; a run's `activity`, `cwd`, compactions, rate limits (`limits`) and
+fresh starts (`sessions`); an ask's `goesAhead`, `deferred`, `relays` and `reminders`; a turn's `streaming` text; a todo's `doing`; section ids.
 
 **Lists and empty fields:** `runs`, `docs`, a run's `turns`, `asks` and `docs`, a turn's `steps` and `text`, an ask's
 `choices`, a document's `sections` and a section's `blocks` are always written, empty when there is nothing. `said`,
@@ -130,4 +141,5 @@ Write the form as JSON with every object's keys sorted by UTF-16 code unit. `act
 
 `schema/v1/samples/canonical/` holds records and the canonical form each must give: `<name>.record.json` and
 `<name>.canonical.json`. `twin-a` and `twin-b` are the same work, in two folders, with results arriving in a different
-order and a different amount of thinking: their forms are equal. `refused` differs from them by its refusal.
+order and a different amount of thinking: their forms are equal. `refused` differs from them by its refusal. `host`
+holds every field version 2 added, kept and set aside.

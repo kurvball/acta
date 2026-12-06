@@ -12,18 +12,27 @@ Record what an agent does in a host you build on Claude's Agent SDK, as it happe
 `query()`. Acta doesn't depend on the SDK: it reads the messages the host passes it.
 
 The SDK's stream carries most of a run: the session's folder and model, each response, every tool call and result,
-sub-agents, compaction and background tasks. Some facts happen in the host instead, so the host tells the reader:
-the person's prompt, the permission asks it answers in `canUseTool`, checkpoints and rewinds, and interrupts.
+sub-agents, compaction, background tasks and rate limits. Some facts happen in the host instead, so the host tells the
+reader: the person's prompt, the permission asks it answers in `canUseTool`, how it handles each ask, checkpoints and
+rewinds, interrupts, and a fresh start.
 
 <Steps>
 
 1. **Make a reader for the run.** It scrubs every event it returns, unless `scrub: false`. `told` writes the role the
-   agent was given, as Cast's `toldLink` builds it:
+   agent was given, as Cast's `toldLink` builds it. `name`, `kind`, `project` and `origin` say what the session is,
+   where its usage counts, and the record it was started from:
 
    ```ts title="host.ts"
    import { agentSdkReader } from '@kurvball/acta/agent-sdk';
 
-   const reader = agentSdkReader({ person: 'Robin', told: toldLink(rendering) });
+   const reader = agentSdkReader({
+     person: 'Robin',
+     told: toldLink(rendering),
+     name: 'Basket total',
+     kind: 'fix',
+     project: 'shop',
+     origin: { run: pathRun, session: pathSession },
+   });
    const events = [];
    ```
 
@@ -51,6 +60,14 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    };
    ```
 
+   The ask can say who it waits on, what waiting costs, and when it goes ahead by itself, and the answer who gave it,
+   such as an agent standing in for the person:
+
+   ```ts title="host.ts"
+   reader.asked(request, { for: robin, consequence: 'The fix waits until the tests run.', goesAhead: noon });
+   reader.answered(request.id, answer, { speaker: { kind: 'agent', name: 'Lead', onBehalfOf: 'Robin' } });
+   ```
+
    A denied step ends `refused`. An answer that keeps a rule (`updatedPermissions`) is recorded as `always`. When
    `canUseTool` fires before the host has read the message that made the call, the ask waits for that step, so it
    belongs to the right run, a sub-agent's included. A rule's or a classifier's denial asks nobody: the stream says so,
@@ -70,7 +87,30 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    events.push(...reader.interrupted());
    ```
 
-5. **Write the record.** Name its source, and check it:
+5. **Tell it how the host handles an open ask.** A person can set it aside until a time and bring it back, relay it to
+   a teammate and remind them, or close it without an answer, with a word for why:
+
+   ```ts title="host.ts"
+   events.push(...reader.deferred(id, tomorrowMorning));
+   events.push(...reader.resumed(id));
+   events.push(...reader.relayed(id, { kind: 'teammate', name: 'Sam' }, { by: robin }));
+   events.push(...reader.reminded(id, { to: { kind: 'teammate', name: 'Sam' } }));
+   events.push(...reader.withdrawn(id, 'merged-untried'));
+   ```
+
+6. **Mark a fresh start.** When the agent begins a new conversation for the same work, tell the reader the notes it
+   begins from before the new stream starts. The reader writes `session.started` with the new session id when the
+   stream's first message names one it hasn't seen, and only after `fresh()`: a session the SDK starts on its own is
+   not a fresh start. A host that knows the session id already passes it as `session`, and the reader writes it at
+   once:
+
+   ```ts title="host.ts"
+   events.push(...reader.fresh({ notes: handOver }));
+   events.push(...reader.prompt(handOver));
+   for await (const message of query({ prompt: handOver, options })) events.push(...reader.read(message));
+   ```
+
+7. **Write the record.** Name its source, and check it:
 
    ```ts title="host.ts"
    const record = { version: 1, source: reader.source, events };
@@ -80,11 +120,11 @@ the person's prompt, the permission asks it answers in `canUseTool`, checkpoints
    $ pnpm exec acta check run.json --strict
    ```
 
-6. **After a restart, go on with the same record.** A host that stopped mid-run resumes the session and makes a
+8. **After a restart, go on with the same record.** A host that stopped mid-run resumes the session and makes a
    reader from the record so far, with the options it gave the first one. The reader writes no second `run.started`,
    so `told`, `title`, `model` and `run` come from the record, and it numbers its turns after the record's. Its first
    events end what the stop cut off: running steps `failed` and turns `stopped`, with the reason `host-restarted`, open
-   asks withdrawn, and the run `stopped` until the stream goes on. They take the record's last time unless a call gives
+   asks withdrawn with that reason, and the run `stopped` until the stream goes on. They take the record's last time unless a call gives
    one, and `end()` writes them too, for a host that stops for good:
 
    ```ts title="host.ts"
@@ -99,6 +139,9 @@ whole: each text block reaches the record when its message ends. After `interrup
 stream still sends until its result; a prompt given before the stream starts keeps its own time. Each response's usage
 is written once, however many content blocks the stream splits it into. For a live view, `partial: true` adds the
 stream's text deltas as `partial` text, which falls outside the scrubbing guarantee; leave it off for a record you keep.
+
+Each `rate_limit_event` the stream sends becomes `limit.reported`: `rateLimitType` is its `window`, `utilization` and
+`surpassedThreshold` stay fractions, `resetsAt` becomes a time, and `allowed_warning` becomes the status `warning`.
 
 ## Related
 
