@@ -29,6 +29,10 @@
     "CHANGELOG.md",
     "skill"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "exports": {
     ".": {

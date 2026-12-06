@@ -26,15 +26,17 @@ model, moved out so that the record has an address of its own.
 
 ## Install
 
-Acta isn't on npm. Each version is a [GitHub Release](https://github.com/kurvball/acta/releases) with the package's
-tarball attached:
+Install Acta from npm:
 
 ```sh title="Terminal"
-gh release download v<version> -R kurvball/acta -p '*.tgz'
-pnpm add ./kurvball-acta-<version>.tgz
+pnpm add @kurvball/acta
 ```
 
-Acta needs Node 22.18 or later for the `acta` command.
+With npm, `npm install @kurvball/acta`, then `npx --no-install acta`. Acta needs Node 22.18 or later for the `acta`
+command. From 1.3.1 on, each version is published by Acta's release workflow with
+[provenance](https://docs.npmjs.com/generating-provenance-statements): its npm page names the commit and the workflow
+run that built it. Each [GitHub Release](https://github.com/kurvball/acta/releases) also carries the package's tarball,
+older versions' included.
 
 ## The name
 
