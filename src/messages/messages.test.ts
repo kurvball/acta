@@ -326,4 +326,11 @@ describe('the Messages API reader', () => {
     };
     expect(replay(fromMessages(exchanges, { told })).runs[0]?.told).toEqual(told);
   });
+
+  it('starts the run with the session’s short name, kind, project and origin', () => {
+    const run = replay(
+      fromMessages(exchanges, { name: 'Answers', kind: 'spike', project: 'shop', origin: { run: 'p1' } }),
+    ).runs[0];
+    expect(run).toMatchObject({ name: 'Answers', kind: 'spike', project: 'shop', origin: { run: 'p1' } });
+  });
 });

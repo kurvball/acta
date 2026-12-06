@@ -197,6 +197,9 @@
         },
         "name": {
           "type": "string"
+        },
+        "onBehalfOf": {
+          "type": "string"
         }
       },
       "required": [
@@ -456,6 +459,9 @@
             "by": {
               "type": "string"
             },
+            "speaker": {
+              "$ref": "#/$defs/Speaker"
+            },
             "input": {},
             "interrupt": {
               "type": "boolean"
@@ -497,7 +503,17 @@
         "remember": {
           "type": "boolean"
         },
-        "input": {}
+        "input": {},
+        "for": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "consequence": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        }
       },
       "required": [
         "id",
@@ -759,6 +775,9 @@
                 "items": {
                   "$ref": "#/$defs/Block"
                 }
+              },
+              "changedBy": {
+                "$ref": "#/$defs/Speaker"
               }
             },
             "required": [

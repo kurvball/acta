@@ -131,6 +131,10 @@ describe('what each fixture becomes', () => {
       ["What's new", 'changed', 'Gift messages at checkout.'],
       ['Fixed', 'ready', undefined],
     ]);
+    expect(doc?.sections.map((section) => section.changedBy)).toEqual([
+      { kind: 'agent', name: 'Claude' },
+      undefined,
+    ]);
   });
 });
 

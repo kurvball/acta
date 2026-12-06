@@ -1,0 +1,299 @@
+{
+  "runs": [
+    {
+      "id": "h1",
+      "title": "Fix the basket total",
+      "name": "Basket total",
+      "kind": "fix",
+      "project": "shop",
+      "origin": {
+        "run": "p1",
+        "session": "p1",
+        "turn": "p1:4"
+      },
+      "model": "claude-opus-5-5",
+      "cwd": "~/shop",
+      "state": "done",
+      "started": "2026-03-02T09:00:00.000Z",
+      "limits": [
+        {
+          "window": "five_hour",
+          "at": "2026-03-02T09:01:00.000Z",
+          "utilization": 0.82,
+          "resets": "2026-03-02T13:00:00.000Z",
+          "status": "warning",
+          "threshold": 0.75
+        },
+        {
+          "window": "seven_day",
+          "at": "2026-03-02T09:19:00.000Z",
+          "utilization": 0.4,
+          "resets": "2026-03-07T12:00:00.000Z",
+          "status": "allowed"
+        }
+      ],
+      "sessions": [
+        {
+          "session": "h2",
+          "at": "2026-03-02T09:19:00.000Z",
+          "notes": "The basket total rounds once. Next: the receipt."
+        }
+      ],
+      "ended": "2026-03-02T09:21:00.000Z"
+    }
+  ],
+  "turns": [
+    {
+      "id": "h1:1",
+      "run": "h1",
+      "speaker": {
+        "kind": "person",
+        "name": "You"
+      },
+      "text": "The basket total is off by a cent.",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-03-02T09:00:00.000Z",
+      "ended": "2026-03-02T09:00:00.000Z"
+    },
+    {
+      "id": "h1:u3",
+      "run": "h1",
+      "speaker": {
+        "kind": "agent",
+        "name": "Claude"
+      },
+      "text": "The rounding runs per line.\n\nThe total is right now.",
+      "state": "done",
+      "steps": [
+        {
+          "id": "call-test",
+          "kind": "command",
+          "label": "Ran npm test",
+          "tool": {
+            "name": "Bash",
+            "call": "call-test"
+          },
+          "slot": {
+            "response": 1,
+            "call": 1
+          },
+          "state": "ok",
+          "started": "2026-03-02T09:02:00.000Z",
+          "ended": "2026-03-02T09:11:00.000Z"
+        }
+      ],
+      "attachments": [],
+      "started": "2026-03-02T09:02:00.000Z",
+      "said": [
+        {
+          "response": 1,
+          "text": "The rounding runs per line."
+        },
+        {
+          "response": 2,
+          "text": "\n\nThe total is right now."
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "input": 12,
+            "output": 6
+          },
+          "response": 2,
+          "id": "m2",
+          "model": "claude-opus-5-5",
+          "provider": "anthropic",
+          "finish": "end_turn"
+        }
+      ],
+      "usage": {
+        "input": 12,
+        "output": 6
+      },
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "ended": "2026-03-02T09:16:00.000Z"
+    },
+    {
+      "id": "h1:3",
+      "run": "h1",
+      "speaker": {
+        "kind": "person",
+        "name": "You"
+      },
+      "text": "Print the receipt with the new total.",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-03-02T09:18:00.000Z",
+      "ended": "2026-03-02T09:18:00.000Z"
+    },
+    {
+      "id": "h1:u9",
+      "run": "h1",
+      "speaker": {
+        "kind": "agent",
+        "name": "Claude"
+      },
+      "text": "The receipt prints the total.",
+      "state": "done",
+      "steps": [],
+      "attachments": [],
+      "started": "2026-03-02T09:20:00.000Z",
+      "said": [
+        {
+          "response": 1,
+          "text": "The receipt prints the total."
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "input": 12,
+            "output": 6
+          },
+          "response": 1,
+          "id": "m3",
+          "model": "claude-opus-5-5",
+          "provider": "anthropic",
+          "finish": "end_turn"
+        }
+      ],
+      "usage": {
+        "input": 12,
+        "output": 6
+      },
+      "model": "claude-opus-5-5",
+      "provider": "anthropic",
+      "finish": "end_turn",
+      "ended": "2026-03-02T09:21:00.000Z"
+    }
+  ],
+  "asks": [
+    {
+      "id": "req-1",
+      "run": "h1",
+      "step": "call-test",
+      "from": "Claude",
+      "says": "Allow this? Ran npm test",
+      "choices": [
+        {
+          "id": "allow",
+          "label": "Allow",
+          "intent": "approve"
+        },
+        {
+          "id": "deny",
+          "label": "Deny",
+          "intent": "decline"
+        }
+      ],
+      "waiting": "blocked",
+      "tool": "Bash",
+      "for": {
+        "kind": "teammate",
+        "name": "Sam"
+      },
+      "consequence": "The fix waits until the tests have run.",
+      "goesAhead": "2026-03-02T09:40:00.000Z",
+      "state": "answered",
+      "asked": "2026-03-02T09:03:00.000Z",
+      "kind": "permission",
+      "relays": [
+        {
+          "at": "2026-03-02T09:07:00.000Z",
+          "to": {
+            "kind": "teammate",
+            "name": "Sam"
+          },
+          "by": {
+            "kind": "person",
+            "name": "Robin"
+          }
+        }
+      ],
+      "reminders": [
+        {
+          "at": "2026-03-02T09:09:00.000Z",
+          "to": {
+            "kind": "teammate",
+            "name": "Sam"
+          },
+          "by": {
+            "kind": "person",
+            "name": "Robin"
+          }
+        }
+      ],
+      "answer": {
+        "choice": "allow",
+        "by": "Lead",
+        "speaker": {
+          "kind": "agent",
+          "name": "Lead",
+          "onBehalfOf": "Robin"
+        },
+        "at": "2026-03-02T09:10:00.000Z"
+      }
+    },
+    {
+      "id": "try-1",
+      "run": "h1",
+      "from": "preview",
+      "says": "Try the basket on the preview.",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Accept",
+          "intent": "approve"
+        },
+        {
+          "id": "decline",
+          "label": "Decline",
+          "intent": "decline"
+        }
+      ],
+      "waiting": "blocked",
+      "for": {
+        "kind": "person",
+        "name": "Robin"
+      },
+      "consequence": "The merge waits on the try.",
+      "state": "withdrawn",
+      "asked": "2026-03-02T09:13:00.000Z",
+      "kind": "input",
+      "reason": "merged-untried"
+    }
+  ],
+  "docs": [
+    {
+      "id": "notes",
+      "run": "h1",
+      "title": "Path notes",
+      "kind": "Memory",
+      "state": "ready",
+      "sections": [
+        {
+          "id": "totals",
+          "heading": "Totals",
+          "state": "changed",
+          "before": "Totals round per line.",
+          "blocks": [
+            {
+              "kind": "text",
+              "text": "Totals round once, at the end."
+            }
+          ],
+          "changedBy": {
+            "kind": "person",
+            "name": "Robin"
+          }
+        }
+      ]
+    }
+  ]
+}

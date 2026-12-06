@@ -4,6 +4,8 @@ import type {
   Todo,
   Attachment,
   Doc,
+  FreshStart,
+  Limit,
   Run,
   RunState,
   Speaker,
@@ -71,7 +73,7 @@ export type RunEvent =
   | {
       type: 'ask.opened';
       at: string;
-      ask: Omit<Ask, 'state' | 'asked' | 'answer' | 'kind' | 'ownKind'> & { kind?: string };
+      ask: Omit<Ask, 'state' | 'asked' | 'answer' | 'kind' | 'ownKind' | AskHandling> & { kind?: string };
     }
   | {
       type: 'ask.closed';
@@ -79,12 +81,21 @@ export type RunEvent =
       ask: string;
       state: 'answered' | 'withdrawn';
       answer?: Omit<Answer, 'at'>;
+      reason?: string;
     }
+  | { type: 'ask.deferred'; at: string; ask: string; until?: string }
+  | { type: 'ask.resumed'; at: string; ask: string }
+  | { type: 'ask.reminded'; at: string; ask: string; to?: Speaker; by?: Speaker }
+  | { type: 'ask.relayed'; at: string; ask: string; to: Speaker; by?: Speaker }
   | { type: 'doc.set'; at: string; doc: Doc }
   | { type: 'todo.set'; at: string; run: string; turn?: string; items: Todo[] }
   | { type: 'checkpoint'; at: string; run: string; turn?: string; id: string; files?: string[] }
   | { type: 'checkpoint.restored'; at: string; run: string; checkpoint: string }
-  | { type: 'context.compacted'; at: string; run: string; trigger: string; before?: number; after?: number };
+  | { type: 'context.compacted'; at: string; run: string; trigger: string; before?: number; after?: number }
+  | ({ type: 'limit.reported'; at: string; run: string } & Omit<Limit, 'at'>)
+  | ({ type: 'session.started'; at: string; run: string } & Omit<FreshStart, 'at'>);
+
+type AskHandling = 'deferred' | 'reminders' | 'relays' | 'reason';
 
 export type RunEventType = RunEvent['type'];
 
@@ -106,6 +117,12 @@ export const RUN_EVENT_TYPES = [
   'checkpoint',
   'checkpoint.restored',
   'context.compacted',
+  'ask.deferred',
+  'ask.resumed',
+  'ask.reminded',
+  'ask.relayed',
+  'limit.reported',
+  'session.started',
 ] as const satisfies readonly RunEventType[];
 
 export interface Source {

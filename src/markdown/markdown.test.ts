@@ -30,6 +30,10 @@ describe('docFromMarkdown', () => {
       ['b', 'ready', undefined],
       ['c', 'changed', undefined],
     ]);
+    expect(after.sections.every((section) => section.changedBy === undefined)).toBe(true);
+    const robin = { kind: 'person' as const, name: 'Robin' };
+    const corrected = docFromMarkdown('n.md', '# N\n\n## A\n\nOld.\n\n## B\n\nFixed.', 'n.md', before, robin);
+    expect(corrected.sections.map((section) => section.changedBy)).toEqual([undefined, robin]);
   });
 });
 

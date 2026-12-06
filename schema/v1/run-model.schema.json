@@ -57,6 +57,19 @@
         "title": {
           "type": "string"
         },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "project": {
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
         "parent": {
           "type": "string",
           "minLength": 1
@@ -182,6 +195,18 @@
           "items": {
             "$ref": "#/$defs/Compaction"
           }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Limit"
+          }
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FreshStart"
+          }
         }
       },
       "required": [
@@ -189,6 +214,78 @@
         "title",
         "state",
         "started"
+      ]
+    },
+    "Origin": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "run"
+      ]
+    },
+    "Limit": {
+      "type": "object",
+      "properties": {
+        "window": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "utilization": {
+          "type": "number",
+          "minimum": 0
+        },
+        "resets": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "window",
+        "at"
+      ]
+    },
+    "FreshStart": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "session",
+        "at"
       ]
     },
     "Todo": {
@@ -283,6 +380,9 @@
           ]
         },
         "name": {
+          "type": "string"
+        },
+        "onBehalfOf": {
           "type": "string"
         }
       },
@@ -665,6 +765,9 @@
         "by": {
           "type": "string"
         },
+        "speaker": {
+          "$ref": "#/$defs/Speaker"
+        },
         "input": {},
         "interrupt": {
           "type": "boolean"
@@ -779,6 +882,35 @@
         "ownKind": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        },
+        "for": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "consequence": {
+          "type": "string"
+        },
+        "goesAhead": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deferred": {
+          "$ref": "#/$defs/Deferral"
+        },
+        "reminders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reminder"
+          }
+        },
+        "relays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Relay"
+          }
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
         }
       },
       "required": [
@@ -790,6 +922,59 @@
         "waiting",
         "state",
         "asked"
+      ]
+    },
+    "Deferral": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "Reminder": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "by": {
+          "$ref": "#/$defs/Speaker"
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "Relay": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "by": {
+          "$ref": "#/$defs/Speaker"
+        }
+      },
+      "required": [
+        "at",
+        "to"
       ]
     },
     "FileEntry": {
@@ -1024,6 +1209,9 @@
         },
         "before": {
           "type": "string"
+        },
+        "changedBy": {
+          "$ref": "#/$defs/Speaker"
         }
       },
       "required": [

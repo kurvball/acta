@@ -79,9 +79,14 @@ export const role = object(
 export const told = object({ role, rendering: sha256, target: word }, ['role', 'rendering', 'target']);
 export const spelled: Schema = { type: 'string', pattern: '^[a-z][a-z0-9_.-]*$' };
 export const count: Schema = { type: 'integer', minimum: 0 };
+export const origin = object({ run: id, session: string, turn: id }, ['run']);
 export const runFields = {
   id,
   title: string,
+  name: string,
+  kind: word,
+  project: string,
+  origin: ref('Origin'),
   parent: id,
   activity: string,
   fork,
@@ -103,11 +108,13 @@ export const askFields = {
   remember: { type: 'boolean' },
   input: {},
 };
+export const needFields = { for: ref('Speaker'), consequence: string, goesAhead: time };
 export const answerFields = {
   choice: id,
   choices: list(id),
   text: string,
   by: string,
+  speaker: ref('Speaker'),
   input: {},
   interrupt: { type: 'boolean' },
 };
@@ -116,6 +123,14 @@ export const usage = object(
   [],
 );
 export const tool = object({ name: string, call: string, input: {} }, ['name']);
+export const fraction: Schema = { type: 'number', minimum: 0 };
+export const limitFields = {
+  window: spelled,
+  utilization: fraction,
+  resets: time,
+  status: spelled,
+  threshold: fraction,
+};
 export const slot = object(
   { response: { type: 'integer', minimum: 1 }, call: { type: 'integer', minimum: 1 } },
   ['response', 'call'],
@@ -133,13 +148,18 @@ export const DEFS: Record<string, Schema> = {
       todos: list(ref('Todo')),
       checkpoints: list(ref('Checkpoint')),
       compactions: list(ref('Compaction')),
+      limits: list(ref('Limit')),
+      sessions: list(ref('FreshStart')),
     },
     ['id', 'title', 'state', 'started'],
   ),
+  Origin: origin,
+  Limit: object({ ...limitFields, at: time }, ['window', 'at']),
+  FreshStart: object({ session: id, notes: string, at: time }, ['session', 'at']),
   Todo: todo,
   Checkpoint: object({ id, turn: id, files: list(string), at: time, restored: time }, ['id', 'at']),
   Compaction: object({ trigger: word, before: count, after: count, at: time }, ['trigger', 'at']),
-  Speaker: object({ kind: oneOf(SPEAKER_KINDS), name: string }, ['kind', 'name']),
+  Speaker: object({ kind: oneOf(SPEAKER_KINDS), name: string, onBehalfOf: string }, ['kind', 'name']),
   Attachment: object(
     { id, name: string, kind: oneOf(ATTACHMENT_KINDS), size: { type: 'number', minimum: 0 } },
     ['id', 'name', 'kind'],
@@ -225,9 +245,17 @@ export const DEFS: Record<string, Schema> = {
       ...askFields,
       kind: oneOf(ASK_KINDS),
       ownKind: word,
+      ...needFields,
+      deferred: ref('Deferral'),
+      reminders: list(ref('Reminder')),
+      relays: list(ref('Relay')),
+      reason: word,
     },
     ['id', 'run', 'from', 'says', 'choices', 'waiting', 'state', 'asked'],
   ),
+  Deferral: object({ at: time, until: time }, ['at']),
+  Reminder: object({ at: time, to: ref('Speaker'), by: ref('Speaker') }, ['at']),
+  Relay: object({ at: time, to: ref('Speaker'), by: ref('Speaker') }, ['at', 'to']),
   FileEntry: object({ path: string, change: oneOf(FILE_CHANGES) }, ['path', 'change']),
   Block: {
     ...object({ kind: id }, ['kind']),
@@ -241,7 +269,14 @@ export const DEFS: Record<string, Schema> = {
     ],
   },
   Section: object(
-    { id, heading: string, state: oneOf(SECTION_STATES), blocks: list(ref('Block')), before: string },
+    {
+      id,
+      heading: string,
+      state: oneOf(SECTION_STATES),
+      blocks: list(ref('Block')),
+      before: string,
+      changedBy: ref('Speaker'),
+    },
     ['id', 'heading', 'blocks'],
   ),
   Doc: object(

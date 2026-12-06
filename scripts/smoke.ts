@@ -62,7 +62,8 @@ const IMPORTS = [
   "if (typeof fromClaudeCode !== 'function' || typeof fromSnapshots !== 'function' || typeof docFromMarkdown !== 'function') process.exit(1);",
   "if (replay({ version: 1, source: { kind: 'hand' }, events: [] }).runs.length !== 0 || RUN_EVENT_TYPES.length < 12) process.exit(1);",
   "if (scrubText('mail robin@example.com') !== 'mail [email]') process.exit(1);",
-  "if (canonical({ version: 1, source: { kind: 'hand' }, events: [] }).version !== 1) process.exit(1);",
+  "if (canonical({ version: 1, source: { kind: 'hand' }, events: [] }).version !== 2) process.exit(1);",
+  "if (!RUN_EVENT_TYPES.includes('limit.reported') || typeof agentSdkReader().relayed !== 'function') process.exit(1);",
 ].join('\n');
 
 function walk(folder: string): string[] {
@@ -112,7 +113,7 @@ function smoke(): void {
       version: number;
       runs: { id: string }[];
     };
-    assert.equal(form.version, 1);
+    assert.equal(form.version, 2);
     const spans = JSON.parse(
       must(bin, ['otel', 'export', 'record.json', '--content', '--compact'], project),
     ) as {

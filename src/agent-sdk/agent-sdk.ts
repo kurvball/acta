@@ -1,6 +1,8 @@
 import { readerCore, type Resumable } from '../claude-code/claude-code.ts';
-import { stepLabelOf } from '../claude-code/tools.ts';
+import { wordOf } from '../claude-code/system.ts';
+import { record, stepLabelOf, text, type Json } from '../claude-code/tools.ts';
 import type { RunEvent, Source } from '../record/events.ts';
+import { replay } from '../record/reduce.ts';
 import type { AttachmentKind, Speaker } from '../record/model.ts';
 
 export type AgentSdkOptions = Omit<Resumable, 'subagents'>;
@@ -53,17 +55,84 @@ export interface PromptOptions {
   speaker?: Speaker;
 }
 
+export interface AskedOptions {
+  at?: string;
+  for?: Speaker;
+  consequence?: string;
+  goesAhead?: string;
+}
+
+export interface AnsweredOptions {
+  at?: string;
+  speaker?: Speaker;
+  reason?: string;
+}
+
+export interface HandledOptions {
+  at?: string;
+  to?: Speaker;
+  by?: Speaker;
+}
+
+export interface FreshOptions {
+  at?: string;
+  session?: string;
+  notes?: string;
+}
+
 export interface AgentSdkReader {
   read(message: unknown, at?: string): RunEvent[];
   prompt(text: string, attachments?: Attached[] | PromptOptions, at?: string): RunEvent[];
-  asked(request: PermissionRequest | InputRequest, at?: string): RunEvent[];
-  answered(id: string, answer: PermissionAnswer | InputAnswer, at?: string): RunEvent[];
+  asked(request: PermissionRequest | InputRequest, at?: string | AskedOptions): RunEvent[];
+  answered(id: string, answer: PermissionAnswer | InputAnswer, at?: string | AnsweredOptions): RunEvent[];
+  withdrawn(id: string, reason?: string, at?: string): RunEvent[];
+  deferred(id: string, until?: string, at?: string): RunEvent[];
+  resumed(id: string, at?: string): RunEvent[];
+  reminded(id: string, options?: HandledOptions): RunEvent[];
+  relayed(id: string, to: Speaker, options?: Omit<HandledOptions, 'to'>): RunEvent[];
+  fresh(options?: FreshOptions): RunEvent[];
   checkpoint(id: string, files?: string[], at?: string): RunEvent[];
   restored(id: string, at?: string): RunEvent[];
   interrupted(at?: string): RunEvent[];
   end(at?: string): RunEvent[];
   readonly source: Source;
 }
+
+const LIMIT_STATUS: Record<string, string> = {
+  allowed: 'allowed',
+  allowed_warning: 'warning',
+  rejected: 'rejected',
+};
+const SPELLED = /^[a-z][a-z0-9_.-]*$/;
+const spelled = (value: unknown): string | undefined =>
+  typeof value === 'string' && SPELLED.test(value) ? value : undefined;
+const amount = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+
+function resetsOf(value: unknown): string | undefined {
+  const seconds = amount(value);
+  if (seconds === undefined) return undefined;
+  const time = new Date(seconds < 1e12 ? seconds * 1000 : seconds);
+  return Number.isNaN(time.getTime()) ? undefined : time.toISOString();
+}
+
+function limitOf(info: Json) {
+  const status = text(info.status);
+  const utilization = amount(info.utilization);
+  const resets = resetsOf(info.resetsAt);
+  const threshold = amount(info.surpassedThreshold);
+  const word = LIMIT_STATUS[status] ?? spelled(status);
+  return {
+    window: spelled(info.rateLimitType) ?? 'unknown',
+    ...(utilization !== undefined && { utilization }),
+    ...(resets && { resets }),
+    ...(word && { status: word }),
+    ...(threshold !== undefined && { threshold }),
+  };
+}
+
+const optionsOf = <T extends { at?: string }>(given: string | T | undefined): T =>
+  (typeof given === 'string' ? { at: given } : (given ?? {})) as T;
 
 const ASKED_BY_THEIR_CALL = new Set(['AskUserQuestion', 'ExitPlanMode']);
 
@@ -80,7 +149,13 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     { id: 'decline', label: 'Decline', intent: 'decline' as const },
   ];
 
-  const askFor = (request: PermissionRequest | InputRequest) => {
+  const needOf = (given: AskedOptions) => ({
+    ...(given.for && { for: given.for }),
+    ...(given.consequence && { consequence: given.consequence }),
+    ...(given.goesAhead && { goesAhead: given.goesAhead }),
+  });
+
+  const askFor = (request: PermissionRequest | InputRequest, need: AskedOptions) => {
     const at = inside.at();
     if ('kind' in request) {
       const root = inside.root();
@@ -97,6 +172,7 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
           waiting: 'blocked',
           kind: 'input',
           ...(request.title && { title: request.title }),
+          ...needOf(need),
         },
       });
       return;
@@ -105,10 +181,10 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
     const step = request.toolUseID;
     inside.heard.add(step);
     steps.set(request.id, step);
-    inside.whenStep(step, () => permission(request));
+    inside.whenStep(step, () => permission(request, need));
   };
 
-  const permission = (request: PermissionRequest) => {
+  const permission = (request: PermissionRequest, need: AskedOptions) => {
     const step = request.toolUseID;
     const run = inside.owner(step) ?? inside.root();
     const input = request.input ?? {};
@@ -133,16 +209,30 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
         ...(request.defaultToNo && { confirm: 'explicit' as const }),
         ...(request.suppressAlwaysAllowRule && { remember: false }),
         ...(inside.details && { input }),
+        ...needOf(need),
       },
     });
   };
 
-  const answer = (id: string, given: PermissionAnswer | InputAnswer) => {
+  const withdraw = (id: string, reason?: string) => {
+    const why = wordOf(reason);
+    inside.emit({
+      type: 'ask.closed',
+      at: inside.at(),
+      ask: id,
+      state: 'withdrawn',
+      ...(why && { reason: why }),
+    });
+  };
+
+  const answer = (id: string, given: PermissionAnswer | InputAnswer, how: AnsweredOptions) => {
     const at = inside.at();
-    const by = inside.by;
+    const by = how.speaker?.name ?? inside.by;
+    const reason = wordOf(how.reason);
+    const closing = { ...(reason && { reason }) };
+    const who = { by, ...(how.speaker && { speaker: how.speaker }) };
     if ('action' in given) {
-      if (given.action === 'cancel')
-        return inside.emit({ type: 'ask.closed', at, ask: id, state: 'withdrawn' });
+      if (given.action === 'cancel') return withdraw(id, how.reason);
       return inside.emit({
         type: 'ask.closed',
         at,
@@ -150,9 +240,10 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
         state: 'answered',
         answer: {
           choice: given.action,
-          by,
+          ...who,
           ...(inside.details && given.content && { input: given.content }),
         },
+        ...closing,
       });
     }
     const allowed = given.behavior === 'allow';
@@ -167,17 +258,59 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
       state: 'answered',
       answer: {
         choice: kept ? 'always' : given.behavior,
-        by,
+        ...who,
         ...(!allowed && given.message && { text: given.message }),
         ...(given.interrupt && { interrupt: true }),
         ...(allowed && inside.details && given.updatedInput && { input: given.updatedInput }),
       },
+      ...closing,
     });
     if (given.interrupt) inside.interrupt();
   };
 
+  const sessions = new Set<string>(
+    options.resume
+      ? replay(options.resume)
+          .runs.flatMap((run) => run.sessions ?? [])
+          .map((each) => each.session)
+      : [],
+  );
+  let notes: string | undefined;
+  const fresh = (session: string) => {
+    if (sessions.has(session)) return;
+    sessions.add(session);
+    inside.emit({
+      type: 'session.started',
+      at: inside.at(),
+      run: inside.root(),
+      session,
+      ...(notes && { notes }),
+    });
+    notes = undefined;
+  };
+
+  const read = (message: unknown, at?: string): RunEvent[] => {
+    const line = record(message);
+    if (line?.type === 'rate_limit_event') {
+      const info = record(line.rate_limit_info);
+      if (!info) return [];
+      return inside.collect(at, () =>
+        inside.onStart(() =>
+          inside.emit({ type: 'limit.reported', at: inside.at(), run: inside.root(), ...limitOf(info) }),
+        ),
+      );
+    }
+    const first = reader.source.session;
+    const events = reader.read(message, at);
+    const session = text(line?.session_id);
+    if (first) sessions.add(first);
+    const begins = line?.type === 'system' && line.subtype === 'init';
+    if (!begins || !first || !session || sessions.has(session)) return events;
+    return [...events, ...inside.collect(undefined, () => fresh(session))];
+  };
+
   return {
-    read: (message, at) => reader.read(message, at),
+    read,
     prompt: (said, more = [], at) => {
       const given: PromptOptions = Array.isArray(more)
         ? { attachments: more, ...(at && { at }) }
@@ -189,8 +322,47 @@ export function agentSdkReader(options: AgentSdkOptions = {}): AgentSdkReader {
         );
       });
     },
-    asked: (request, at) => inside.collect(at, () => inside.onStart(() => askFor(request))),
-    answered: (id, given, at) => inside.collect(at, () => answer(id, given)),
+    asked: (request, more) => {
+      const need = optionsOf<AskedOptions>(more);
+      return inside.collect(need.at, () => inside.onStart(() => askFor(request, need)));
+    },
+    answered: (id, given, more) => {
+      const how = optionsOf<AnsweredOptions>(more);
+      return inside.collect(how.at, () => answer(id, given, how));
+    },
+    withdrawn: (id, reason, at) => inside.collect(at, () => withdraw(id, reason)),
+    deferred: (id, until, at) =>
+      inside.collect(at, () =>
+        inside.emit({ type: 'ask.deferred', at: inside.at(), ask: id, ...(until && { until }) }),
+      ),
+    resumed: (id, at) =>
+      inside.collect(at, () => inside.emit({ type: 'ask.resumed', at: inside.at(), ask: id })),
+    reminded: (id, handled = {}) =>
+      inside.collect(handled.at, () =>
+        inside.emit({
+          type: 'ask.reminded',
+          at: inside.at(),
+          ask: id,
+          ...(handled.to && { to: handled.to }),
+          ...(handled.by && { by: handled.by }),
+        }),
+      ),
+    relayed: (id, to, handled = {}) =>
+      inside.collect(handled.at, () =>
+        inside.emit({
+          type: 'ask.relayed',
+          at: inside.at(),
+          ask: id,
+          to,
+          ...(handled.by && { by: handled.by }),
+        }),
+      ),
+    fresh: (start = {}) =>
+      inside.collect(start.at, () => {
+        notes = start.notes ?? notes;
+        const session = start.session;
+        if (session) inside.onStart(() => fresh(session));
+      }),
     checkpoint: (id, files, at) =>
       inside.collect(at, () =>
         inside.onStart(() =>

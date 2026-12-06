@@ -3,6 +3,7 @@ import { blocks, clipped, record, resultText, text, type Json } from '../claude-
 import type { RunEvent, RunRecord, Source } from '../record/events.ts';
 import type { Attachment, Choice, Told } from '../record/model.ts';
 import { scrubJson } from '../scrub/scrub.ts';
+import { sessionFieldsOf, type SessionOptions } from '../claude-code/session.ts';
 
 export interface CalledTool {
   id: string;
@@ -17,7 +18,7 @@ export interface AskShape {
   other?: boolean;
 }
 
-export interface MessagesOptions {
+export interface MessagesOptions extends SessionOptions {
   run?: string;
   title?: string;
   person?: string;
@@ -116,6 +117,7 @@ export function messagesReader(options: MessagesOptions = {}): MessagesReader {
       run: {
         id: run,
         title: options.title ?? 'Messages API conversation',
+        ...sessionFieldsOf(options),
         ...(name && { model: name }),
         ...(options.told && { told: options.told }),
       },

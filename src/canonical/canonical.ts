@@ -1,8 +1,8 @@
 import type { RunEvent } from '../record/events.ts';
-import type { Ask, Doc, Run, RunModel, Step, Turn } from '../record/model.ts';
+import type { Ask, Doc, Run, RunModel, Speaker, Step, Turn } from '../record/model.ts';
 import { replay, type Readable } from '../record/reduce.ts';
 
-export const CANONICAL_VERSION = 1;
+export const CANONICAL_VERSION = 2;
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -64,6 +64,9 @@ function deepPaths(value: unknown, own: string, context: Context): Json {
   return (value ?? null) as Json;
 }
 
+const speakerOf = (speaker: Speaker | undefined): Json | undefined =>
+  speaker && (compact({ kind: speaker.kind, name: speaker.name, onBehalfOf: speaker.onBehalfOf }) as Json);
+
 function stepIdOf(turnId: string, step: Step, slotless: number): string {
   return step.slot ? `${turnId}/s${step.slot.response}.${step.slot.call}` : `${turnId}/s${slotless}`;
 }
@@ -111,7 +114,7 @@ function canonTurn(turn: Turn, id: string, run: string, context: Context): Json 
   return deepPaths(
     compact({
       id,
-      speaker: { kind: turn.speaker.kind, name: turn.speaker.name },
+      speaker: speakerOf(turn.speaker),
       text: turn.text.trim(),
       said: turn.said?.length
         ? turn.said.map((each) => compact({ response: each.response, text: each.text.trim() }))
@@ -154,6 +157,9 @@ function canonAsk(ask: Ask, id: string, run: string, context: Context): Json {
       confirm: ask.confirm,
       remember: ask.remember,
       input: ask.input as Json | undefined,
+      for: speakerOf(ask.for),
+      consequence: ask.consequence,
+      reason: ask.reason,
       answer:
         ask.answer &&
         compact({
@@ -161,6 +167,7 @@ function canonAsk(ask: Ask, id: string, run: string, context: Context): Json {
           choices: ask.answer.choices,
           text: ask.answer.text,
           by: ask.answer.by,
+          speaker: speakerOf(ask.answer.speaker),
           input: ask.answer.input as Json | undefined,
           interrupt: ask.answer.interrupt,
         }),
@@ -176,6 +183,7 @@ function canonDoc(doc: Doc, id: string, run: string, context: Context): Json {
       heading: section.heading,
       state: section.state,
       before: section.before,
+      changedBy: speakerOf(section.changedBy),
       blocks: section.blocks.map((block) =>
         block.kind === 'quote' && block.run ? { ...block, run: context.ids.get(block.run) } : block,
       ),
