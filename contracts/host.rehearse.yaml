@@ -1,5 +1,5 @@
 name: A host's record, as acta check --json --strict and acta canonical --json print them
-describe: The synthetic record a host writes through the Agent SDK reader, with every field and event 1.2.0 added, checked strictly and in its canonical form. A host and Rehearse write these names, so a field that changes here changes for them; the canonical form shows which of them two runs are compared by.
+describe: The synthetic record a host writes through the Agent SDK reader, with every field and event added since 1.1.0, checked strictly and in its canonical form. A host and Rehearse write these names, so a field that changes here changes for them; the canonical form shows which of them two runs are compared by.
 contract: true
 covers:
   [

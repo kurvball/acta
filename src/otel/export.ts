@@ -115,6 +115,7 @@ export function toOtlp(record: RunRecord, options: ExportOptions = {}): Otlp {
         'acta.told.role.hash': run.told?.role.hash,
         'acta.told.rendering': run.told?.rendering,
         'acta.told.target': run.told?.target,
+        'acta.told.turn': run.told?.turn,
         'acta.seq': seq,
         'acta.run': json(kept.run),
       }),

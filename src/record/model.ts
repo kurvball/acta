@@ -36,6 +36,7 @@ export interface Told {
   role: { id: string; version: number; hash: string };
   rendering: string;
   target: string;
+  turn?: string;
 }
 
 export interface Origin {

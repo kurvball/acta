@@ -1,11 +1,17 @@
 import type { RunEvent, RunRecord } from '../../src/record/events.ts';
 import { agentSdkReader } from '../../src/agent-sdk/agent-sdk.ts';
-import type { Doc, Speaker } from '../../src/record/model.ts';
+import type { Doc, Speaker, Told } from '../../src/record/model.ts';
 
 const at = (minute: number) => `2026-03-02T09:${String(minute).padStart(2, '0')}:00.000Z`;
 const robin: Speaker = { kind: 'person', name: 'Robin' };
 const sam: Speaker = { kind: 'teammate', name: 'Sam' };
 const lead: Speaker = { kind: 'agent', name: 'Lead', onBehalfOf: 'Robin' };
+const told: Told = {
+  role: { id: 'fixer', version: 3, hash: 'f1'.repeat(32) },
+  rendering: 'c2'.repeat(32),
+  target: 'agent-sdk',
+  turn: 'from-notes',
+};
 
 const line = (session: string, uuid: string, fields: object) => ({ session_id: session, uuid, ...fields });
 const init = (session: string, uuid: string) =>
@@ -59,6 +65,7 @@ export const host: RunRecord = (() => {
     kind: 'fix',
     project: 'shop',
     origin: { run: 'p1', session: 'p1', turn: 'p1:4' },
+    told,
   });
   const events: RunEvent[][] = [
     reader.prompt('The basket total is off by a cent.', [], at(0)),

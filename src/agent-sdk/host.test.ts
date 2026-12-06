@@ -38,6 +38,7 @@ describe('what a host writes through the Agent SDK reader', () => {
       kind: 'fix',
       project: 'shop',
       origin: { run: 'p1', session: 'p1', turn: 'p1:4' },
+      told: { role: { id: 'fixer', version: 3 }, target: 'agent-sdk', turn: 'from-notes' },
     });
     const record = recorded((reader) => [reader.read(init, at(0))]);
     expect(record.events[0]).toMatchObject({ run: { id: 's1' } });

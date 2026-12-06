@@ -278,6 +278,7 @@ describe('canonical', () => {
       expect(run, set).not.toHaveProperty(set);
     const doc = run.docs[0]!;
     expect(doc.sections[0]).toMatchObject({ changedBy: { kind: 'person', name: 'Robin' } });
+    expect(run.told).toMatchObject({ role: { id: 'fixer' }, target: 'agent-sdk', turn: 'from-notes' });
   });
 
   it('leaves a record without the new fields as it was, but for the version', () => {

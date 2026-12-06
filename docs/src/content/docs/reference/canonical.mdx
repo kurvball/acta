@@ -89,7 +89,8 @@ decides only between things with the same content, and in the few places below t
 
 ## 3. Keep, and set aside
 
-**Kept:** a run's `title` (except a root run's), `state`, `reason`, `model`, `told`, `fork` and `join`; a turn's
+**Kept:** a run's `title` (except a root run's), `state`, `reason`, `model`, `told` whole (a later turn's `turn`
+included), `fork` and `join`; a turn's
 speaker (`kind`, `name`, `onBehalfOf`), trimmed `text`, `said` (each piece trimmed), `state`, `reason`, `model`, `finish`, `output`
 and attachment names; a step's kind as the record wrote it (an unknown kind is kept, not read as `tool`), its tool's
 `name` and `input`, `state`, `reason`, `exit`, `files` and `detail`; an ask's `from`, `says`, `choices` (`id`,

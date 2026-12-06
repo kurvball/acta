@@ -76,7 +76,11 @@ export const role = object(
   },
   ['id', 'version', 'hash'],
 );
-export const told = object({ role, rendering: sha256, target: word }, ['role', 'rendering', 'target']);
+export const told = object({ role, rendering: sha256, target: word, turn: word }, [
+  'role',
+  'rendering',
+  'target',
+]);
 export const spelled: Schema = { type: 'string', pattern: '^[a-z][a-z0-9_.-]*$' };
 export const count: Schema = { type: 'integer', minimum: 0 };
 export const origin = object({ run: id, session: string, turn: id }, ['run']);
