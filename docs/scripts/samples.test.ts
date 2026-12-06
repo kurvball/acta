@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +18,7 @@ describe('the docs samples', () => {
       .map((file) => readFileSync(file, 'utf8'))
       .join('\n');
     const unshown = filesIn(SAMPLES)
-      .map((file) => relative(SAMPLES, file))
+      .map((file) => relative(SAMPLES, file).split(sep).join('/'))
       .filter((sample) => !pages.includes(`samples/${sample}?raw`));
     expect(unshown).toEqual([]);
   });
