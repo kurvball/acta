@@ -245,8 +245,8 @@ Acta is built to go public in place. The day it does, in this order:
 1. Check that `node scripts/private-names.ts`, `node scripts/private-names.ts --commits main` and a look at every
    pull request title and body pass; the CI history says they did.
 2. Change the visibility (the owner's act).
-3. Add a ruleset on `main`: a pull request, the checks **Node 22**, **Node 24** and **No private project names**, merge
-   commits only, no force-push or deletion. (GitHub refuses rulesets on a private repository on the org's plan.)
+3. Add a ruleset on `main`: a pull request, the checks **Node 22**, **Node 24**, **Windows** and **No private project
+   names**, merge commits only, no force-push or deletion. (GitHub refuses rulesets on a private repository on the org's plan.)
 4. Turn on private vulnerability reporting, Dependabot alerts and secret scanning.
 5. Turn on Pages and `DOCS_PAGES`, as above.
 6. npm, when the owner decides, as above.

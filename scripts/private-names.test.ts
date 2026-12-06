@@ -182,9 +182,9 @@ describe('the private-names guard', () => {
     const { root } = repository();
     const message = join(root, 'MESSAGE');
     writeFileSync(message, 'A quokka commit\n');
-    const hook = join(import.meta.dirname, 'hooks', 'commit-msg');
+    const hooks = join(import.meta.dirname, 'hooks');
     const run = () =>
-      execFileSync(hook, [message], {
+      execFileSync('git', ['-c', `core.hooksPath=${hooks}`, 'hook', 'run', 'commit-msg', '--', message], {
         cwd: import.meta.dirname,
         env: { ...process.env, PRIVATE_NAMES_EXTRA_HASHES: hashOf('quokka') },
         stdio: 'pipe',

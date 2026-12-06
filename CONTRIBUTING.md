@@ -68,7 +68,8 @@ pnpm test
 | `pnpm smoke`      | Packs Acta, installs the tarball in a fresh project, loads every export and runs `acta` there.                                 |
 | `pnpm docs:build` | Builds the docs site, and fails on any warning or on any internal link or anchor that leads nowhere.                           |
 
-All of them pass before a pull request is merged, and CI runs them on Node 22 and 24.
+All of them pass before a pull request is merged, and CI runs them on Node 22 and 24. A Windows job runs the
+typecheck, the tests, the build and the smoke test, so nothing may assume POSIX paths or a POSIX shell.
 
 ## House rules
 

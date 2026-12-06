@@ -70,8 +70,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath scripts/hooks || true",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepare": "node scripts/hooks.ts",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=1",
     "lint": "node scripts/private-names.ts && node scripts/no-baseline.ts && node scripts/records.ts && node scripts/docs-check.ts && prettier --check . && oxlint --deny-warnings src scripts test docs/scripts && ashlar check",
