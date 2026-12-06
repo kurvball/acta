@@ -14,9 +14,10 @@ own in `.changeset/`, so parallel pull requests never touch the same lines.
 - **A version** follows [semantic versioning](https://semver.org/spec/v2.0.0.html): `major.minor.patch`.
 - **A tag** `vX.Y.Z` on the commit that holds that version.
 - **A GitHub Release** for the tag, its notes the version's section of `CHANGELOG.md`, with the package's tarball
-  (`kurvball-acta-X.Y.Z.tgz`, what `pnpm pack` makes) attached. Installing that tarball is how Acta is installed today.
+  (`kurvball-acta-X.Y.Z.tgz`, what `pnpm pack` makes) attached.
 - **The docs** on GitHub Pages, at https://acta.kurvball.ca, built from the release's tag, once Pages is on.
-- **npm**: written, switched off; see [Switches](#switches).
+- **npm**: the same version of `@kurvball/acta`, published through npm's trusted publishing with provenance, while the
+  `NPM_PUBLISH` switch is on; see [Switches](#switches).
 
 The private docs package, `acta-docs`, is never versioned or tagged (`ignore` in `.changeset/config.json`).
 
@@ -132,7 +133,8 @@ A changeset written by hand quotes the scoped name:
    - tags the commit `vX.Y.Z` and pushes the tag, unless it is there;
    - creates the GitHub Release with the version's changelog section as its notes and the tarball attached, marked as
      the latest release, unless it exists;
-   - publishes to npm only when that switch is on, under the dist-tag `latest`, unless that version is there;
+   - publishes to npm only when that switch is on, under the dist-tag `latest`, with provenance, unless that version is
+     there;
    - writes the tag to the file `CHANGESETS_OUTPUT` names, as a `git-tag` event, which is how the Changesets action
      learns that something was released (its `published` output);
    - then, from `main` and while `DOCS_PAGES` is `true`, the Release workflow's `docs` job calls `docs.yml` with the
@@ -199,19 +201,39 @@ Both are written into the Release workflow and off until their repository variab
 
 ### npm
 
-1. Make sure the `@kurvball` scope on npm belongs to Kurvball's npm organization, and that the account below may
-   publish to it.
-2. Take `"private": true` out of `package.json` (in a pull request with a changeset).
-3. Add the repository secret `NPM_TOKEN`: an npm granular access token that may publish `@kurvball/acta`. (npm's
-   trusted publishing through OIDC needs no token: then add `id-token: write` to the release job and drop the secret.)
+Acta publishes through npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers). The release job proves
+which workflow it is with GitHub's OIDC token (`id-token: write`), so no npm token is kept anywhere, and npm attaches
+provenance naming the commit and the run. The job runs Node 24, whose npm knows how (11.5.1 or later);
+`scripts/release.ts` stops before tagging when the npm it finds is older. It runs
+`npm publish <tarball> --tag latest --access public --provenance`, or `--tag release-<major>.x` from a `release/*`
+branch. The job restores no cache, as npm advises for a job that publishes.
+
+npm links a trusted publisher only to a package that exists, so the first version goes out with a token, once. It
+waits for the visibility change: provenance needs a public repository, and with `NPM_PUBLISH` on a release tags and
+creates its GitHub Release before it publishes, so a publish that fails leaves the version on GitHub only, until the
+Release workflow is re-run.
+
+1. Make the repository public, as [Going public](#going-public) says.
+2. Make sure the `kurvball` organization on npm owns the `@kurvball` scope, and that your account may publish to it.
+3. Create a granular access token on npmjs.com that may read and write packages (all packages, or the `@kurvball`
+   scope), with **Bypass two-factor authentication** on and the shortest expiry. Add it as the repository secret
+   `NPM_TOKEN`.
 4. Add the repository variable `NPM_PUBLISH` = `true`.
+5. Merge the waiting Version Packages pull request. The release publishes `@kurvball/acta` with the token, still with
+   provenance.
+6. On npmjs.com, open `@kurvball/acta` › **Settings** › **Trusted publishing**, choose **GitHub Actions**, and enter the
+   organization `kurvball`, the repository `acta` and the workflow filename `release.yml`, with no environment. Under
+   **Allowed actions**, allow **npm publish**: the workflow publishes directly.
+7. Delete the token on npmjs.com, and the `NPM_TOKEN` secret. Then choose **Require two-factor authentication and
+   disallow tokens** in the package's **Settings** › **Publishing access**.
+8. Release again within two days. npm drops a trusted publisher whose first publish doesn't come within two days of
+   linking it.
 
-The next release publishes `@kurvball/acta` with `npm publish <tarball> --tag latest --access public`, or
-`--tag release-<major>.x` from a `release/*` branch. For npm provenance, which needs a public repository, add
-`--provenance` to that command in `scripts/release.ts`, and `id-token: write` to the release job's permissions.
+From then on each release publishes through trusted publishing alone. A user pins a release with
+`pnpm add @kurvball/acta@1.3.1`, or a line with `@kurvball/acta@^1`.
 
-While npm is off, the release log warns `Failed to replace env in config: ${NODE_AUTH_TOKEN}`: `setup-node` writes an
-`.npmrc` that reads the token, and there is none. Nothing uses it then.
+While `NPM_TOKEN` is unset, the release log warns `Failed to replace env in config: ${NODE_AUTH_TOKEN}`: `setup-node`
+writes an `.npmrc` that reads the token, and there is none. Trusted publishing doesn't need it.
 
 ### The docs on GitHub Pages
 
@@ -235,8 +257,12 @@ record `acta` pointing to `kurvball.github.io`, and sets the custom domain in **
 ## Repository settings the workflow needs
 
 - **Settings › Actions › General › Workflow permissions: "Allow GitHub Actions to create and approve pull
-  requests"**, so the Release workflow can open the Version Packages pull request. It is on for `kurvball/acta`.
-- Nothing else: the workflow uses `GITHUB_TOKEN` only.
+  requests"**, so the Release workflow can open the Version Packages pull request. While it is off, the workflow still
+  pushes `changeset-release/main` and then fails at "Creating pull request": open the pull request from that branch by
+  hand (`gh pr create --base main --head changeset-release/main --title "Version Packages (main)"`), and its CI runs as
+  on any pull request.
+- Nothing else: the workflow uses `GITHUB_TOKEN`, GitHub's OIDC token to publish, and `NPM_TOKEN` only for the first
+  publish.
 
 ## Going public
 
@@ -249,11 +275,13 @@ Acta is built to go public in place. The day it does, in this order:
    names**, merge commits only, no force-push or deletion. (GitHub refuses rulesets on a private repository on the org's plan.)
 4. Turn on private vulnerability reporting, Dependabot alerts and secret scanning.
 5. Turn on Pages and `DOCS_PAGES`, as above.
-6. npm, when the owner decides, as above.
+6. npm, as above: its first publish comes after the visibility change, since provenance needs a public repository.
 
 ## Without the workflow
 
-If the workflow can't run, a person can do the same by hand from a clean checkout of the branch:
+If the workflow can't run, a person can do the same by hand from a clean checkout of the branch. With `NPM_PUBLISH`
+on, the publish fails off GitHub Actions: `publishConfig.provenance` needs the workflow's OIDC token, so re-run the
+Release workflow for npm instead.
 
 ```bash
 pnpm release:version

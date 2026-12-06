@@ -3,7 +3,7 @@ import { changelogSection, tidyChangelog } from './changelog.ts';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { distTagOf, recordRelease } from './release.ts';
+import { distTagOf, publishArgs, publishesTrusted, recordRelease } from './release.ts';
 
 const KEPT = [
   '# Changelog',
@@ -155,6 +155,28 @@ describe("a release's npm dist-tag", () => {
   it('is latest from main, and a name npm can’t read as a version range from a release branch', () => {
     expect(distTagOf('main', '1.2.0')).toBe('latest');
     expect(distTagOf('release/1.x', '1.0.3')).toBe('release-1.x');
+  });
+});
+
+describe('publishing to npm', () => {
+  it('publishes the tarball in public, with provenance, under its dist-tag', () => {
+    expect(publishArgs('kurvball-acta-1.3.1.tgz', 'latest')).toEqual([
+      'publish',
+      'kurvball-acta-1.3.1.tgz',
+      '--tag',
+      'latest',
+      '--access',
+      'public',
+      '--provenance',
+    ]);
+  });
+
+  it('needs npm 11.5.1 or later, the first that publishes through trusted publishing', () => {
+    expect(publishesTrusted('11.21.3\n')).toBe(true);
+    expect(publishesTrusted('11.5.1')).toBe(true);
+    expect(publishesTrusted('12.0.0')).toBe(true);
+    expect(publishesTrusted('11.5.0')).toBe(false);
+    expect(publishesTrusted('10.9.9')).toBe(false);
   });
 });
 
