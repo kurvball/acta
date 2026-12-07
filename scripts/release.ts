@@ -19,12 +19,13 @@ function attempt(command: string, args: string[]) {
   return spawnSync(command, args, { cwd: ROOT, encoding: 'utf8' });
 }
 
-function run(command: string, args: string[], options: { quiet?: boolean } = {}): string {
+export function run(command: string, args: string[], options: { quiet?: boolean } = {}): string {
   const done = attempt(command, args);
   if (done.status !== 0) {
     const said = done.error?.message ?? `${done.stderr ?? ''}${done.stdout ?? ''}`;
     throw new Error(`${command} ${args.join(' ')} failed:\n${said}`);
   }
+  if (!options.quiet && done.stderr?.trim()) process.stderr.write(done.stderr);
   if (!options.quiet && done.stdout.trim()) process.stdout.write(done.stdout);
   return done.stdout.trim();
 }

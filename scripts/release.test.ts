@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { changelogSection, tidyChangelog } from './changelog.ts';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { distTagOf, publishArgs, publishesTrusted, recordRelease } from './release.ts';
+import { distTagOf, publishArgs, publishesTrusted, recordRelease, run } from './release.ts';
 
 const KEPT = [
   '# Changelog',
@@ -169,6 +169,27 @@ describe('publishing to npm', () => {
       'public',
       '--provenance',
     ]);
+  });
+
+  it('shows what a command says on stderr when it succeeds, as npm says where it published and how it signed', () => {
+    const said = { out: '', err: '' };
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation((text) => !!(said.out += String(text)));
+    const err = vi.spyOn(process.stderr, 'write').mockImplementation((text) => !!(said.err += String(text)));
+    const notices =
+      "process.stderr.write('npm notice Publishing to the registry\\n'); process.stdout.write('+ @kurvball/acta@1.3.2\\n')";
+    try {
+      expect(run(process.execPath, ['-e', notices])).toBe('+ @kurvball/acta@1.3.2');
+      expect(run(process.execPath, ['-e', notices], { quiet: true })).toBe('+ @kurvball/acta@1.3.2');
+    } finally {
+      out.mockRestore();
+      err.mockRestore();
+    }
+    expect(said.out).toBe('+ @kurvball/acta@1.3.2\n');
+    expect(said.err).toContain('npm notice Publishing to the registry\n');
+    expect(said.err.split('npm notice').length).toBe(2);
+    expect(() =>
+      run(process.execPath, ['-e', "process.stderr.write('npm error E403'); process.exit(1)"]),
+    ).toThrow(/npm error E403/);
   });
 
   it('needs npm 11.5.1 or later, the first that publishes through trusted publishing', () => {
