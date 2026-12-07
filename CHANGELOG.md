@@ -2,6 +2,14 @@
 
 Every version of Acta, newest first.
 
+## 1.3.2
+
+_Released 2026-12-07._
+
+### Patch Changes
+
+- Each release's log shows npm's own notices when it publishes: the registry, the provenance statement, and a publish npm staged. Nothing in the package changes.
+
 ## 1.3.1
 
 _Released 2026-12-06._
