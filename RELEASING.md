@@ -206,7 +206,8 @@ which workflow it is with GitHub's OIDC token (`id-token: write`), so no npm tok
 provenance naming the commit and the run. The job runs Node 24, whose npm knows how (11.5.1 or later);
 `scripts/release.ts` stops before tagging when the npm it finds is older. It runs
 `npm publish <tarball> --tag latest --access public --provenance`, or `--tag release-<major>.x` from a `release/*`
-branch. The job restores no cache, as npm advises for a job that publishes.
+branch. The job restores no cache, as npm advises for a job that publishes. The release log shows npm's own notices:
+the registry it published to, the provenance statement and its transparency log entry, and a publish npm staged.
 
 npm links a trusted publisher only to a package that exists, so the first version goes out with a token, once. It
 waits for the visibility change: provenance needs a public repository, and with `NPM_PUBLISH` on a release tags and
@@ -220,7 +221,9 @@ Release workflow is re-run.
    `NPM_TOKEN`.
 4. Add the repository variable `NPM_PUBLISH` = `true`.
 5. Merge the waiting Version Packages pull request. The release publishes `@kurvball/acta` with the token, still with
-   provenance.
+   provenance. npm stages a new package's first version: until a maintainer approves it on npmjs.com, with two-factor
+   authentication, the registry lists only a placeholder, `0.0.0-stage`, with `latest` on it, and the placeholder stays
+   listed after. Approve it before re-running the Release workflow, which would otherwise try to publish it again.
 6. On npmjs.com, open `@kurvball/acta` › **Settings** › **Trusted publishing**, choose **GitHub Actions**, and enter the
    organization `kurvball`, the repository `acta` and the workflow filename `release.yml`, with no environment. Under
    **Allowed actions**, allow **npm publish**: the workflow publishes directly.
