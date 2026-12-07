@@ -2,6 +2,14 @@
 
 Every version of Acta, newest first.
 
+## 1.3.1
+
+_Released 2026-12-06._
+
+### Patch Changes
+
+- Acta is published on npm as `@kurvball/acta`, with provenance: install it with `pnpm add @kurvball/acta`. Each GitHub Release still carries the tarball. Nothing else changes.
+
 ## 1.3.0
 
 _Released 2026-12-06._
